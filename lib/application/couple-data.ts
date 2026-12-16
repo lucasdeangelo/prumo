@@ -9,7 +9,7 @@ import { BILL_COLUMNS, SUBSCRIPTION_COLUMNS, TAG_COLUMNS, TRANSACTION_COLUMNS, t
 
 import { goalProgress as investedProgress } from "@/lib/domain/investments";
 
-import { loadGoalLinks } from "./goal-links";
+import { GOAL_LINK_SELECT, linkedAssets, type GoalLinkRow } from "./goal-links";
 import { freeMoneyAllowance, getHousehold, type Household } from "./household";
 
 // Every query below filters by the household's own member ids, never by client input.
@@ -168,16 +168,24 @@ export async function budgetOverview(householdId: string, factsIn: Awaitable<Fac
  * which nobody else ever receives.
  */
 export async function goalsOverview(householdId: string, today: string, options: { ownerId?: string } = {}) {
-  const admin = createAdminClient();
-  let query = admin.from("goals").select("id, name, icon, target_cents, deadline, status, method, scope, created_by, created_at, completed_at").eq("household_id", householdId);
+  // One round trip: contributions, members and linked investments come embedded in each goal.
+  let query = createAdminClient()
+    .from("goals")
+    .select(
+      `id, name, icon, target_cents, deadline, status, method, scope, created_by, created_at, completed_at,
+       goal_contributions(goal_id, user_id, amount_cents, contributed_on, automatic),
+       goal_members(goal_id, user_id, percent, monthly_cents, confirmed_at),
+       goal_investments(${GOAL_LINK_SELECT})`,
+    )
+    .eq("household_id", householdId);
   query = options.ownerId ? query.eq("scope", "mine").eq("created_by", options.ownerId) : query.eq("scope", "ours");
-  const { data: goals } = await query.order("created_at");
-  const ids = (goals ?? []).map((g) => g.id as string);
-  const [{ data: contributions }, { data: members }, links] = await Promise.all([
-    ids.length ? admin.from("goal_contributions").select("goal_id, user_id, amount_cents, contributed_on, automatic").in("goal_id", ids) : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
-    ids.length ? admin.from("goal_members").select("goal_id, user_id, percent, monthly_cents, confirmed_at").in("goal_id", ids) : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
-    loadGoalLinks(ids),
-  ]);
+  const { data: rows, error } = await query.order("created_at");
+  if (error) console.error("goals overview", error.message);
+  type Row = Record<string, unknown> & { goal_contributions: Array<Record<string, unknown>>; goal_members: Array<Record<string, unknown>>; goal_investments: GoalLinkRow[] };
+  const goals = (rows ?? []) as unknown as Row[];
+  const contributions = goals.flatMap((g) => g.goal_contributions ?? []);
+  const members = goals.flatMap((g) => g.goal_members ?? []);
+  const links = linkedAssets(goals.flatMap((g) => g.goal_investments ?? []));
   const since = addMonths(`${today.slice(0, 7)}-01`, -3);
   return (goals ?? []).map((goal) => {
     const own = (contributions ?? []).filter((c) => c.goal_id === goal.id) as Array<{ user_id: string; amount_cents: number; contributed_on: string; automatic: boolean }>;

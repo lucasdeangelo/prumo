@@ -7,8 +7,10 @@ import { chargeMatchesSubscription, detectSubscriptions, merchantIsSubscription,
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SUBSCRIPTION_COLUMNS, type Subscription } from "@/lib/types";
 
+const SUBSCRIPTION_TAG = "Assinaturas";
+
 async function subscriptionTagId(userId: string): Promise<string | null> {
-  const { data } = await createAdminClient().from("tags").select("id").eq("user_id", userId).eq("name", "Assinaturas").maybeSingle();
+  const { data } = await createAdminClient().from("tags").select("id").eq("user_id", userId).eq("name", SUBSCRIPTION_TAG).maybeSingle();
   return (data?.id as string | undefined) ?? null;
 }
 
@@ -179,31 +181,36 @@ const TAGGED_WINDOW_DAYS = 120;
  * the shared list.
  */
 export async function loadTaggedOutside(userId: string): Promise<TaggedOutside[]> {
-  const tagId = await subscriptionTagId(userId);
-  if (!tagId) return [];
   const admin = createAdminClient();
   const since = addDays(todayIn(), -TAGGED_WINDOW_DAYS);
-  const [{ data: posted }, { data: pending }, { data: subs }] = await Promise.all([
+  // All in one round trip: transactions match the tag by name through their foreign key; card
+  // pending items have no such key, so their tagged rows come back and are matched to the tag id
+  // fetched alongside.
+  const [{ data: posted, error }, tagId, { data: tagged }, { data: subs }] = await Promise.all([
     admin
       .from("transactions")
-      .select("amount_cents, transaction_date, normalized_merchant, user_description, provider_description, scope")
+      .select("amount_cents, transaction_date, normalized_merchant, user_description, provider_description, scope, tags!inner(name)")
       .eq("user_id", userId)
-      .eq("tag_id", tagId)
+      .eq("tags.name", SUBSCRIPTION_TAG)
       .eq("type", "debit")
       .is("deleted_at", null)
       .gte("transaction_date", since)
       .limit(2000),
+    subscriptionTagId(userId),
     admin
       .from("card_pending_items")
-      .select("amount_cents, transaction_date, description, user_description, scope, installment_total")
+      .select("amount_cents, transaction_date, description, user_description, scope, installment_total, tag_id")
       .eq("user_id", userId)
-      .eq("tag_id", tagId)
+      .not("tag_id", "is", null)
       .eq("type", "debit")
       .eq("cancelled_by_refund", false)
       .gte("transaction_date", since)
       .limit(2000),
     admin.from("subscriptions").select("normalized_name").eq("user_id", userId).is("deleted_at", null),
   ]);
+  if (error) console.error("tagged subscriptions", error.message);
+  if (!tagId) return [];
+  const pending = (tagged ?? []).filter((p) => p.tag_id === tagId);
   const charges: TaggedCharge[] = [
     ...((posted ?? []) as Array<{ amount_cents: number; transaction_date: string; normalized_merchant: string | null; user_description: string | null; provider_description: string | null; scope: string }>)
       .filter((t) => t.scope !== "ours")

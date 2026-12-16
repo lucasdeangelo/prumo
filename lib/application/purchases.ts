@@ -130,6 +130,13 @@ function scopeQuery<Q>(query: Q, ctx: Ctx): Q {
   return ctx.space === "nosso" ? q.eq("space", "nosso").eq("household_id", ctx.household!.id) : q.eq("space", "meu").eq("owner_id", ctx.userId);
 }
 
+/** Copy of a row without the embedded relations, so the plain shape goes on. */
+function without<T extends object, K extends keyof T>(row: T, keys: K[]): Omit<T, K> {
+  const copy = { ...row };
+  for (const key of keys) delete copy[key];
+  return copy;
+}
+
 function fail(error: { message: string } | null, what: string) {
   if (error) throw new Error(`${what}: ${error.message}`);
 }
@@ -139,26 +146,44 @@ function fail(error: { message: string } | null, what: string) {
 export async function loadPurchasesHome(ctx: Ctx, today: string) {
   const admin = createAdminClient();
   const { start, end } = monthBounds(today.slice(0, 7));
-  const [{ data: plans, error }, { data: reserveRows }, lists] = await Promise.all([
-    scopeQuery(admin.from("purchase_plans").select(PLAN_COLUMNS), ctx).eq("status", "active").order("created_at"),
+  // One round trip for the plans: links (with recent prices), charges and savings come embedded.
+  const [{ data, error }, { data: reserveRows }, lists] = await Promise.all([
+    scopeQuery(
+      admin
+        .from("purchase_plans")
+        .select(
+          `${PLAN_COLUMNS},
+           links:purchase_links!purchase_links_plan_id_fkey(${LINK_COLUMNS}, prices:purchase_link_prices(link_id, checked_on, price_cents)),
+           charges:purchase_charges(id, plan_id, list_id, user_id, transaction_id, amount_cents, charged_on, merchant),
+           savings:purchase_savings(id, plan_id, user_id, amount_cents, saved_on)`,
+        ),
+      ctx,
+    )
+      .eq("status", "active")
+      .gte("charges.charged_on", addDays(start, -7))
+      .lte("charges.charged_on", end)
+      .gte("links.prices.checked_on", addDays(today, -40))
+      .order("created_at"),
     scopeQuery(admin.from("purchase_reserves").select("id, balance_cents, target_cents, monthly_cents"), ctx).limit(1),
     loadLists(ctx),
   ]);
   fail(error, "Falha ao carregar planos");
-  const planList = (plans ?? []) as Plan[];
-  const ids = planList.map((p) => p.id);
-  const [links, charges, savings] = ids.length
-    ? await Promise.all([
-        admin.from("purchase_links").select(LINK_COLUMNS).in("plan_id", ids).then((r) => (r.data ?? []) as PlanLink[]),
-        admin.from("purchase_charges").select("id, plan_id, list_id, user_id, transaction_id, amount_cents, charged_on, merchant").in("plan_id", ids).gte("charged_on", addDays(start, -7)).lte("charged_on", end).then((r) => (r.data ?? []) as Charge[]),
-        admin.from("purchase_savings").select("id, plan_id, user_id, amount_cents, saved_on").in("plan_id", ids).then((r) => (r.data ?? []) as Saving[]),
-      ])
-    : [[], [], []];
-  const bigLinks = links.filter((l) => planList.find((p) => p.id === l.plan_id)?.kind === "big").map((l) => l.id);
-  const prices = bigLinks.length
-    ? ((await admin.from("purchase_link_prices").select("link_id, checked_on, price_cents").in("link_id", bigLinks).gte("checked_on", addDays(today, -40))).data ?? []) as Array<{ link_id: string; checked_on: string; price_cents: number }>
-    : [];
-  return { plans: planList, links, charges, savings, prices, reserve: ((reserveRows ?? [])[0] ?? null) as Reserve | null, lists };
+  type Price = { link_id: string; checked_on: string; price_cents: number };
+  type Row = Plan & { links: Array<PlanLink & { prices: Price[] }>; charges: Charge[]; savings: Saving[] };
+  const rows = (data ?? []) as unknown as Row[];
+  const plans: Plan[] = rows.map((r) => without(r, ["links", "charges", "savings"]));
+  const links: PlanLink[] = rows.flatMap((r) => r.links.map((l) => without(l, ["prices"])));
+  // Price history is drawn only for "compra grande" plans.
+  const prices = rows.filter((r) => r.kind === "big").flatMap((r) => r.links.flatMap((l) => l.prices));
+  return {
+    plans,
+    links,
+    charges: rows.flatMap((r) => r.charges),
+    savings: rows.flatMap((r) => r.savings),
+    prices,
+    reserve: ((reserveRows ?? [])[0] ?? null) as Reserve | null,
+    lists,
+  };
 }
 
 // ---------- Plans ----------
@@ -458,16 +483,13 @@ export async function saveReserve(ctx: Ctx, input: { balanceCents: number; targe
 
 export async function loadLists(ctx: Ctx) {
   const admin = createAdminClient();
-  const { data, error } = await scopeQuery(admin.from("shopping_lists").select(LIST_COLUMNS), ctx).order("created_at", { ascending: false }).limit(60);
+  // One round trip: each list with its items' totals embedded.
+  const { data, error } = await scopeQuery(admin.from("shopping_lists").select(`${LIST_COLUMNS}, items:shopping_list_items(status, estimate_cents, price_cents)`), ctx)
+    .order("created_at", { ascending: false })
+    .limit(60);
   fail(error, "Falha ao carregar listas");
-  const lists = ((data ?? []) as ShoppingList[]).filter((l) => visibleList(l, ctx));
-  const ids = lists.map((l) => l.id);
-  const { data: items } = ids.length ? await admin.from("shopping_list_items").select("list_id, status, estimate_cents, price_cents").in("list_id", ids) : { data: [] };
-  const byList = new Map<string, Array<Pick<ListItem, "status" | "estimate_cents" | "price_cents">>>();
-  for (const item of (items ?? []) as Array<Pick<ListItem, "list_id" | "status" | "estimate_cents" | "price_cents">>) {
-    byList.set(item.list_id, [...(byList.get(item.list_id) ?? []), item]);
-  }
-  return lists.map((list) => ({ ...list, items: byList.get(list.id) ?? [] }));
+  type Row = ShoppingList & { items: Array<Pick<ListItem, "status" | "estimate_cents" | "price_cents">> };
+  return ((data ?? []) as unknown as Row[]).filter((l) => visibleList(l, ctx));
 }
 
 export async function createList(ctx: Ctx, input: { space: Space; kind: "market" | "diverse"; name: string; planId: string | null; budgetCents: number | null; note: string | null; surprise: boolean }) {

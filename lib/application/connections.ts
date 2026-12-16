@@ -36,13 +36,15 @@ export function connectionState(input: { status: string | null; errorCode: strin
 
 /** One row per bank: a MeuPluggy connection holds several banks, grouped by institution. */
 export async function listConnections(userId: string): Promise<Connection[]> {
-  const { data } = await createAdminClient()
-    .from("pluggy_items")
-    .select("id, pluggy_item_id, institution_name, status, error_code, consent_expires_at, last_success_at, last_attempt_at, last_sync_at, history, created_at")
-    .eq("user_id", userId)
-    .is("deleted_at", null)
-    .order("created_at");
-  const accounts = await loadAccounts([userId]);
+  const [{ data }, accounts] = await Promise.all([
+    createAdminClient()
+      .from("pluggy_items")
+      .select("id, pluggy_item_id, institution_name, status, error_code, consent_expires_at, last_success_at, last_attempt_at, last_sync_at, history, created_at")
+      .eq("user_id", userId)
+      .is("deleted_at", null)
+      .order("created_at"),
+    loadAccounts([userId]),
+  ]);
   const result: Connection[] = [];
   for (const item of data ?? []) {
     const itemAccounts = accounts.filter((a) => a.pluggy_item_id === item.id);

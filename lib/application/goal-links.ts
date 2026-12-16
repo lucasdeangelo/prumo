@@ -11,30 +11,39 @@ export type LinkedAsset = GoalLink & { investmentId: string; goalId: string };
  */
 export async function loadGoalLinks(goalIds: string[]): Promise<LinkedAsset[]> {
   if (goalIds.length === 0) return [];
-  const admin = createAdminClient();
-  const { data: links } = await admin.from("goal_investments").select("goal_id, investment_id, mode, part_cents").in("goal_id", goalIds);
-  const ids = [...new Set((links ?? []).map((l) => l.investment_id as string))];
-  if (ids.length === 0) return [];
-  const { data: assets } = await admin
-    .from("investments")
-    .select("id, user_id, amount_cents, invested_cents, status")
-    .in("id", ids)
-    .eq("include", true)
-    .is("deleted_at", null);
-  const byId = new Map((assets ?? []).map((a) => [a.id as string, a]));
-  return (links ?? []).flatMap((l) => {
-    const a = byId.get(l.investment_id as string);
-    if (!a) return [];
+  // One round trip: the link rows with their investment embedded.
+  const { data, error } = await createAdminClient().from("goal_investments").select(GOAL_LINK_SELECT).in("goal_id", goalIds);
+  // As before the merge into one query: a failed read shows the goals without investments.
+  if (error) console.error("goal links", error.message);
+  return linkedAssets((data ?? []) as unknown as GoalLinkRow[]);
+}
+
+/** Columns of goal_investments plus the investment, for embedding in other selects too. */
+export const GOAL_LINK_SELECT = "goal_id, investment_id, mode, part_cents, investments(id, user_id, amount_cents, invested_cents, status, include, deleted_at)";
+
+export type GoalLinkRow = {
+  goal_id: string;
+  investment_id: string;
+  mode: "all" | "part";
+  part_cents: number | null;
+  investments: { id: string; user_id: string; amount_cents: number; invested_cents: number | null; status: GoalLink["status"]; include: boolean; deleted_at: string | null } | null;
+};
+
+/** Links whose investment still counts (brought into Prumo and not deleted). */
+export function linkedAssets(rows: GoalLinkRow[]): LinkedAsset[] {
+  return rows.flatMap((l) => {
+    const a = l.investments;
+    if (!a || !a.include || a.deleted_at) return [];
     return [
       {
-        goalId: l.goal_id as string,
-        investmentId: a.id as string,
-        mode: l.mode as "all" | "part",
-        partCents: (l.part_cents as number | null) ?? null,
-        ownerId: a.user_id as string,
-        amountCents: a.amount_cents as number,
-        investedCents: (a.invested_cents as number | null) ?? null,
-        status: a.status as GoalLink["status"],
+        goalId: l.goal_id,
+        investmentId: a.id,
+        mode: l.mode,
+        partCents: l.part_cents ?? null,
+        ownerId: a.user_id,
+        amountCents: a.amount_cents,
+        investedCents: a.invested_cents ?? null,
+        status: a.status,
       },
     ];
   });
@@ -46,12 +55,15 @@ export type AssetGoal = { goalId: string; name: string; scope: "mine" | "ours"; 
 export async function loadAssetGoals(investmentIds: string[]): Promise<Map<string, AssetGoal[]>> {
   const out = new Map<string, AssetGoal[]>();
   if (investmentIds.length === 0) return out;
-  const admin = createAdminClient();
-  const { data: links } = await admin.from("goal_investments").select("goal_id, investment_id, mode, part_cents").in("investment_id", investmentIds);
-  const goalIds = [...new Set((links ?? []).map((l) => l.goal_id as string))];
-  if (goalIds.length === 0) return out;
-  const { data: goals } = await admin.from("goals").select("id, name, scope, created_by, status").in("id", goalIds).neq("status", "archived");
-  const goalById = new Map((goals ?? []).map((g) => [g.id as string, g]));
+  // One round trip: the links with their goal embedded.
+  const { data, error } = await createAdminClient()
+    .from("goal_investments")
+    .select("goal_id, investment_id, mode, part_cents, goals(id, name, scope, created_by, status)")
+    .in("investment_id", investmentIds);
+  if (error) console.error("asset goals", error.message);
+  type Row = { goal_id: string; investment_id: string; mode: "all" | "part"; part_cents: number | null; goals: { id: string; name: string; scope: "mine" | "ours"; created_by: string; status: string } | null };
+  const links = (data ?? []) as unknown as Row[];
+  const goalById = new Map(links.flatMap((l) => (l.goals && l.goals.status !== "archived" ? [[l.goal_id, l.goals] as const] : [])));
   for (const l of links ?? []) {
     const g = goalById.get(l.goal_id as string);
     if (!g) continue;
