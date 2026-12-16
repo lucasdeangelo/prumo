@@ -11,7 +11,8 @@ import { monthlyEquivalentCents } from "@/lib/domain/recurrence";
 import { summarizeMonth } from "@/lib/domain/summary";
 import { estimateAtMaturity, ratesFromSnapshot, termsFromRow } from "@/lib/domain/fixed-income";
 import { describeAsset, gain, gainSince, isOpen, netIfWithdrawn, portfolioSummary } from "@/lib/domain/investments";
-import { draftFromAi, parseMessage, type QueryKind, type TransactionDraft } from "@/lib/domain/whatsapp-intent";
+import { listTotals } from "@/lib/domain/purchases";
+import { draftFromAi, parseMessage, type ListItemDraft, type QueryKind, type TransactionDraft } from "@/lib/domain/whatsapp-intent";
 import { requireServerEnv } from "@/lib/env.server";
 import { hmacHex } from "@/lib/internal/auth";
 import { listAccounts, listBills, listSubscriptions, listTags, listTransactions } from "@/lib/repositories/reads";
@@ -24,6 +25,7 @@ import { loadAssetGoals } from "./goal-links";
 import { getHousehold } from "./household";
 import { loadInvestments, loadSnapshots, toPortfolioItem, type InvestmentRow } from "./investments";
 import { ratesSnapshot } from "./market-rates";
+import { addItem, createList, getList, loadLists, purchaseCtx, type ShoppingList, type Space } from "./purchases";
 import { categorizeFor, createTransaction } from "./transactions";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -108,11 +110,17 @@ export const HELP_TEXT = [
   "",
   "📊 *resumo* · *saldo* · *contas* · *assinaturas* · *últimas*",
   "📈 *investimentos* · *investimento cdb nubank* · *metas* · *meta viagem*",
+  "",
+  "🛒 *listas* · *lista mercado* — mostra as listas e os itens",
+  "🆕 *nova lista feira* · *nova lista presentes: caneca, livro*",
+  "➕ *adicionar arroz, 2 leite na lista mercado*",
 ].join("\n");
 
 export type ProposedAction =
   | { kind: "transaction"; draft: TransactionDraft; tagId: string | null }
-  | { kind: "pay_bill"; billId: string };
+  | { kind: "pay_bill"; billId: string }
+  | { kind: "create_list"; space: Space; listKind: "market" | "diverse"; name: string; items: ListItemDraft[] }
+  | { kind: "add_items"; listId: string; items: ListItemDraft[] };
 
 export type InterpretResult =
   | { kind: "reply"; text: string }
@@ -153,6 +161,12 @@ export async function interpret(userId: string, text: string, aiOutput?: unknown
       return { kind: "reply", text: HELP_TEXT };
     case "link":
       return { kind: "reply", text: "ℹ️ Este WhatsApp já está vinculado." };
+    case "lists":
+      return { kind: "reply", text: intent.name ? await answerList(userId, intent.name) : await answerLists(userId) };
+    case "new_list":
+      return proposeList(userId, intent);
+    case "add_items":
+      return proposeItems(userId, intent.list, intent.items);
     case "query":
       if (intent.query === "investments") return { kind: "reply", text: await answerInvestments(userId, intent.arg) };
       if (intent.query === "goals") return { kind: "reply", text: await answerGoals(userId, intent.arg) };
@@ -189,6 +203,7 @@ async function findBillByName(userId: string, text: string) {
 
 /** Performs a confirmed proposal. The WhatsApp message id makes retries idempotent. */
 export async function execute(userId: string, action: ProposedAction, messageId: string): Promise<string> {
+  if (action.kind === "create_list" || action.kind === "add_items") return executeList(userId, action);
   if (action.kind === "pay_bill") {
     const result = await markBillPaid(userId, action.billId, null, "whatsapp");
     return result.already_paid ? "ℹ️ Essa conta já estava paga." : "✅ Conta marcada como paga.";
@@ -382,4 +397,121 @@ async function answerGoals(userId: string, arg?: string): Promise<string> {
     "",
     "Detalhes de uma: *meta viagem*.",
   ].join("\n");
+}
+
+// ---------- Listas de compras ----------
+
+type OpenList = ShoppingList & { items: Array<{ status: "todo" | "cart" | "bought" | "gift"; estimate_cents: number | null; price_cents: number | null }> };
+
+/** Open lists the person can see: their own Meu lists and the couple's (never a surprise hidden from them). */
+async function openLists(userId: string) {
+  const mine = await purchaseCtx(userId, "meu");
+  const partner = mine.household?.partner ?? null;
+  const [meu, nosso] = await Promise.all([loadLists(mine), partner ? purchaseCtx(userId, "nosso").then(loadLists) : Promise.resolve([] as OpenList[])]);
+  const open = (l: OpenList) => l.status === "open";
+  return { partner, meu: (meu as OpenList[]).filter(open), nosso: (nosso as OpenList[]).filter(open) };
+}
+
+const itemCount = (n: number) => (n === 1 ? "1 item" : `${n} itens`);
+
+function listLine(list: OpenList): string {
+  const t = listTotals(list.items);
+  const left = t.count - t.gifts - t.doneCount;
+  const parts = [t.count === 0 ? "vazia" : left > 0 ? `${itemCount(left)} a comprar` : "tudo comprado"];
+  if (t.leftCents > 0) parts.push(`≈ ${formatBRL(t.leftCents)}`);
+  return `• ${list.kind === "market" ? "🛒" : "🎁"} *${list.name}*${list.hidden_from ? " 🤫" : ""} — ${parts.join(" · ")}`;
+}
+
+async function answerLists(userId: string): Promise<string> {
+  const { partner, meu, nosso } = await openLists(userId);
+  if (meu.length + nosso.length === 0) {
+    return "🛒 Nenhuma lista aberta.\n\nCrie uma: *nova lista mercado* ou *nova lista presentes: caneca, livro*.";
+  }
+  return [
+    "🛒 *Listas de compras*",
+    ...(nosso.length ? ["", partner ? `*Nossas (com ${partner.name}):*` : "*Nossas:*", ...nosso.slice(0, 10).map(listLine)] : []),
+    ...(meu.length ? ["", partner ? "*Só suas:*" : "*Suas:*", ...meu.slice(0, 10).map(listLine)] : []),
+    "",
+    "Ver itens: *lista mercado* · Adicionar: *adicionar arroz na lista mercado* · Nova: *nova lista feira*",
+  ].join("\n");
+}
+
+async function findList(userId: string, wanted: string) {
+  const { meu, nosso } = await openLists(userId);
+  const all = [...nosso, ...meu];
+  return { list: byName(all, wanted), all };
+}
+
+const notFound = (wanted: string, all: OpenList[]) =>
+  `❓ Não achei uma lista aberta com “${wanted}”.${all.length ? `\n\nSuas listas: ${all.slice(0, 8).map((l) => `*${l.name}*`).join(", ")}` : "\n\nCrie uma: *nova lista " + wanted + "*"}`;
+
+async function answerList(userId: string, wanted: string): Promise<string> {
+  const { list, all } = await findList(userId, wanted);
+  if (!list) return notFound(wanted, all);
+  const { items } = await getList(await purchaseCtx(userId, "meu"), list.id);
+  const t = listTotals(items);
+  const label = (i: (typeof items)[number]) => `${i.quantity ? `${i.quantity} ` : ""}${i.name}${i.price_cents ?? i.estimate_cents ? ` — ${formatBRL((i.price_cents ?? i.estimate_cents)!)}` : ""}`;
+  const todo = items.filter((i) => i.status === "todo");
+  const cart = items.filter((i) => i.status === "cart");
+  const bought = items.filter((i) => i.status === "bought");
+  const gifts = items.filter((i) => i.status === "gift");
+  return [
+    `${list.kind === "market" ? "🛒" : "🎁"} *${list.name}*${list.space === "nosso" ? " (do casal)" : ""}`,
+    ...(items.length === 0 ? ["", "Lista vazia. Adicione: *adicionar arroz, feijão na lista " + list.name.toLowerCase() + "*"] : []),
+    ...(todo.length ? ["", "*A comprar:*", ...todo.slice(0, 40).map((i) => `☐ ${label(i)}`)] : []),
+    ...(cart.length ? ["", "*No carrinho:*", ...cart.slice(0, 20).map((i) => `🛒 ${label(i)}`)] : []),
+    ...(bought.length ? ["", "*Comprados:*", ...bought.slice(0, 20).map((i) => `✅ ${label(i)}`)] : []),
+    ...(gifts.length ? ["", "*Ganhamos:*", ...gifts.slice(0, 20).map((i) => `🎁 ${label(i)}`)] : []),
+    ...(t.leftCents > 0 ? ["", `Falta comprar ≈ ${formatBRL(t.leftCents)}`] : []),
+    ...(list.budget_cents ? [`Teto: ${formatBRL(list.budget_cents)}`] : []),
+  ].join("\n");
+}
+
+const itemsText = (items: ListItemDraft[]) => items.map((i) => `• ${i.quantity ? `${i.quantity} ` : ""}${i.name}`).join("\n");
+
+async function proposeList(userId: string, intent: { name: string; listKind: "market" | "diverse"; space: Space | null; items: ListItemDraft[] }): Promise<InterpretResult> {
+  const ctx = await purchaseCtx(userId, "meu");
+  const partner = ctx.household?.partner ?? null;
+  // Shopping is usually for the house: Nosso unless the person asked for a list of their own.
+  const space: Space = partner && intent.space !== "meu" ? "nosso" : "meu";
+  if (intent.space === "nosso" && !partner) return { kind: "reply", text: "ℹ️ Convide seu par no app para ter listas do casal." };
+  const text = [
+    "🆕 *Criar lista*",
+    "",
+    `*Nome:* ${intent.name}`,
+    `*Tipo:* ${intent.listKind === "market" ? "mercado (com carrinho)" : "diversa"}`,
+    `*Espaço:* ${space === "nosso" ? `Nosso (com ${partner!.name})` : "Meu"}`,
+    ...(intent.items.length ? ["", `*Itens (${intent.items.length}):*`, itemsText(intent.items)] : []),
+    "",
+    "Responda ✅ *sim* para criar ou ❌ *nao* para cancelar.",
+    ...(space === "nosso" ? [`_Para uma lista só sua: *nova lista minha ${intent.name.toLowerCase()}*_`] : []),
+  ].join("\n");
+  return { kind: "confirm", text, action: { kind: "create_list", space, listKind: intent.listKind, name: intent.name, items: intent.items } };
+}
+
+async function proposeItems(userId: string, wanted: string, items: ListItemDraft[]): Promise<InterpretResult> {
+  const { list, all } = await findList(userId, wanted);
+  if (!list) return { kind: "reply", text: notFound(wanted, all) };
+  return {
+    kind: "confirm",
+    text: [`➕ *Adicionar na lista ${list.name}*`, "", itemsText(items), "", "Responda ✅ *sim* para adicionar ou ❌ *nao* para cancelar."].join("\n"),
+    action: { kind: "add_items", listId: list.id, items },
+  };
+}
+
+async function executeList(userId: string, action: Extract<ProposedAction, { kind: "create_list" | "add_items" }>): Promise<string> {
+  const ctx = await purchaseCtx(userId, action.kind === "create_list" ? action.space : "meu");
+  const listId =
+    action.kind === "create_list"
+      ? await createList(ctx, { space: ctx.space, kind: action.listKind, name: action.name, planId: null, budgetCents: null, note: null, surprise: false })
+      : action.listId;
+  for (const item of action.items) {
+    await addItem(ctx, listId, { name: item.name, quantity: item.quantity, section: null, estimateCents: null, url: null });
+  }
+  const { list, items } = await getList(ctx, listId);
+  const left = items.filter((i) => i.status === "todo").length;
+  if (action.kind === "create_list") {
+    return `✅ Lista *${list.name}* criada${action.items.length ? ` com ${itemCount(action.items.length)}` : ""}.\nAdicione mais: *adicionar pão, leite na lista ${list.name.toLowerCase()}*`;
+  }
+  return `✅ ${action.items.length === 1 ? "Item adicionado" : `${action.items.length} itens adicionados`} em *${list.name}*. Agora são ${itemCount(left)} a comprar.`;
 }

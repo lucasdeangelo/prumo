@@ -19,9 +19,13 @@ const draftSchema = z.object({
   tagHint: z.string().max(40).nullable(),
 });
 
+const itemsSchema = z.array(z.object({ name: z.string().trim().min(1).max(120), quantity: z.string().trim().max(40).nullable() })).max(30);
+
 const actionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("transaction"), draft: draftSchema, tagId: z.uuid().nullable() }),
   z.object({ kind: z.literal("pay_bill"), billId: z.uuid() }),
+  z.object({ kind: z.literal("create_list"), space: z.enum(["meu", "nosso"]), listKind: z.enum(["market", "diverse"]), name: z.string().trim().min(1).max(80), items: itemsSchema }),
+  z.object({ kind: z.literal("add_items"), listId: z.uuid(), items: itemsSchema.min(1) }),
 ]);
 
 const bodySchema = z.discriminatedUnion("op", [
