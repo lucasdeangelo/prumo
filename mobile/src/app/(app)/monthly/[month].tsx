@@ -37,9 +37,43 @@ type Data = {
   categoryRows: CategoryRow[];
   bills: { id: string; description: string; due_date: string; amount_cents: number; type: "payable" | "receivable" }[];
   line: CumulativePoint[];
+  // Servers older than 2.1.0 do not send it.
+  subscriptions?: { activeCount: number; monthlyCents: number; candidates: number; next: { id: string; name: string; date: string; cents: number }[] } | null;
   transactions: ListTx[];
   tags: TagView[];
 };
+
+/** Assinaturas live inside Mês (navigation map); the full screen opens from here. */
+function SubscriptionsPanel({ subs, today, nosso }: { subs: NonNullable<Data["subscriptions"]>; today: string; nosso: boolean }) {
+  const href = nosso ? "/subscriptions?aba=nossas" : "/subscriptions";
+  const inDays = (date: string) => Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+  return (
+    <View style={{ gap: 10 }}>
+      <SectionHeader title="Assinaturas" action={<TextLink href={href}>Ver todas</TextLink>} />
+      <ListGroup>
+        <Press href={href} style={styles.billRow} pressedStyle={{ backgroundColor: colors.rowPress }}>
+          <Flex><Txt size={15}>{subs.activeCount} {subs.activeCount === 1 ? "ativa" : "ativas"} · {formatBRL(subs.monthlyCents)} por mês</Txt></Flex>
+          {subs.next.length > 0 ? <Txt size={13} color={colors.mutedForeground}>Próximas</Txt> : null}
+        </Press>
+        {subs.next.map((sub) => {
+          const days = inDays(sub.date);
+          return (
+            <View key={sub.id} style={styles.billRow}>
+              <Flex><Txt size={15} weight="medium" numberOfLines={1}>{sub.name}</Txt></Flex>
+              <Txt size={13} color={colors.mutedForeground}>{days === 0 ? "hoje" : days <= 7 ? `em ${days} ${days === 1 ? "dia" : "dias"}` : formatDayShort(sub.date)}</Txt>
+              <Amount cents={sub.cents} />
+            </View>
+          );
+        })}
+        {subs.candidates > 0 ? (
+          <Press href="/subscriptions" style={styles.billRow} pressedStyle={{ backgroundColor: colors.rowPress }}>
+            <Txt size={14} weight="medium" color={colors.primary}>Encontramos {subs.candidates} {subs.candidates === 1 ? "possível assinatura" : "possíveis assinaturas"}. Confirme?</Txt>
+          </Press>
+        ) : null}
+      </ListGroup>
+    </View>
+  );
+}
 
 type Item = { kind: "day"; date: string } | { kind: "tx"; tx: ListTx; first: boolean; last: boolean };
 
@@ -157,6 +191,8 @@ export default function Month() {
           <View style={{ alignItems: "center" }}><TextLink href="/upcoming">Ver contas futuras</TextLink></View>
         </View>
       ) : null}
+
+      {d.subscriptions ? <SubscriptionsPanel subs={d.subscriptions} today={d.today} nosso={d.nosso} /> : null}
 
       <Card>
         <CardTitle>Gasto acumulado</CardTitle>

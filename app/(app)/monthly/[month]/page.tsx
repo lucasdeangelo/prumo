@@ -16,9 +16,10 @@ import { lastSyncAt, loadSharedHistory, loadSharedPlans } from "@/lib/applicatio
 import { getHousehold } from "@/lib/application/household";
 import { overdraftFor } from "@/lib/application/overdraft";
 import { currentSpace } from "@/lib/space";
-import { formatDayShort, formatMonthLong, isMonthKey, monthBounds, monthOf, todayIn } from "@/lib/domain/dates";
+import { daysBetween, formatDayShort, formatMonthLong, isMonthKey, monthBounds, monthOf, todayIn } from "@/lib/domain/dates";
+import { monthlyEquivalentCents } from "@/lib/domain/recurrence";
 import { summarizeMonth } from "@/lib/domain/summary";
-import { listBills, listTags, listTransactions } from "@/lib/repositories/reads";
+import { listBills, listSubscriptions, listTags, listTransactions } from "@/lib/repositories/reads";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Mês · Prumo" };
@@ -41,8 +42,15 @@ export default async function MonthPage({ params, searchParams }: { params: Prom
   // Started now so they load alongside the month's movements.
   const overdraftIn = nosso ? Promise.resolve([]) : overdraftFor(user.id, month);
   const syncedAtIn = month === monthOf(today) ? lastSyncAt(memberIds) : Promise.resolve(null);
+  // Assinaturas live in a panel inside Mês (navigation map); the full screen opens from it.
+  const subsIn = month >= monthOf(today)
+    ? nosso
+      ? loadSharedPlans(memberIds).then((p) => p.subscriptions)
+      : listSubscriptions(db, user.id).then((list) => (partner ? list.filter((s) => s.scope !== "ours") : list))
+    : Promise.resolve([]);
   overdraftIn.catch(() => {});
   syncedAtIn.catch(() => {});
+  subsIn.catch(() => {});
 
   // Meu: my own facts (what is Nosso lives in the shared space). Nosso: what both marked as Nosso.
   const [tags, transactions, previous, openBills] = nosso
@@ -64,7 +72,11 @@ export default async function MonthPage({ params, searchParams }: { params: Prom
   const monthBills = month >= current ? openBills : [];
 
   const summary = summarizeMonth(transactions, tags, month);
-  const [overdraft, syncedAt] = await Promise.all([overdraftIn, syncedAtIn]);
+  const [overdraft, syncedAt, subs] = await Promise.all([overdraftIn, syncedAtIn, subsIn]);
+  const activeSubs = subs.filter((s) => s.status === "active");
+  const subsMonthly = activeSubs.reduce((sum, s) => sum + monthlyEquivalentCents(s.amount_cents, s.frequency), 0);
+  const nextSubs = activeSubs.filter((s) => s.next_charge_date && s.next_charge_date >= today).sort((a, b) => a.next_charge_date!.localeCompare(b.next_charge_date!)).slice(0, 3);
+  const subCandidates = subs.filter((s) => s.status === "candidate").length;
   const previousSummary = summarizeMonth(previous, tags, prev);
   const isCurrent = month === current;
   const todayDay = Number(today.slice(8, 10));
@@ -171,6 +183,39 @@ export default async function MonthPage({ params, searchParams }: { params: Prom
             <EmptyState title="Nenhuma conta em aberto neste mês" />
           )}
           <Link href="/upcoming" className="flex min-h-11 items-center justify-center text-sm font-medium no-underline">Ver contas futuras</Link>
+        </section>
+      ) : null}
+
+      {month >= current ? (
+        <section className="grid gap-2.5">
+          <SectionHeader title="Assinaturas" action={<Link href={nosso ? "/subscriptions?aba=nossas" : "/subscriptions"} className="flex min-h-11 items-center text-sm font-medium no-underline">Ver todas</Link>} />
+          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+            <Link href={nosso ? "/subscriptions?aba=nossas" : "/subscriptions"} className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-foreground no-underline hover:bg-[#fafaf8] hover:text-foreground">
+              <span className="text-[15px]">
+                {activeSubs.length} {activeSubs.length === 1 ? "ativa" : "ativas"} · <span className="tabular font-medium"><Money cents={subsMonthly} /></span> por mês
+              </span>
+              <span className="text-[13px] text-muted-foreground">{nextSubs.length > 0 ? "Próximas" : ""}</span>
+            </Link>
+            {nextSubs.length > 0 ? (
+              <ul className="divide-y divide-border border-t border-border">
+                {nextSubs.map((sub) => {
+                  const inDays = daysBetween(today, sub.next_charge_date!);
+                  return (
+                    <li key={sub.id} className="flex min-h-12 items-center gap-3 px-4 py-2.5">
+                      <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{sub.name}</span>
+                      <span className="text-[13px] text-muted-foreground">{inDays === 0 ? "hoje" : inDays <= 7 ? `em ${inDays} ${inDays === 1 ? "dia" : "dias"}` : formatDayShort(sub.next_charge_date!)}</span>
+                      <Amount cents={sub.amount_cents} className="text-[15px]" />
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+            {subCandidates > 0 ? (
+              <Link href="/subscriptions" className="flex min-h-11 items-center border-t border-border px-4 py-2.5 text-sm font-medium no-underline">
+                Encontramos {subCandidates} {subCandidates === 1 ? "possível assinatura" : "possíveis assinaturas"}. Confirme?
+              </Link>
+            ) : null}
+          </div>
         </section>
       ) : null}
 

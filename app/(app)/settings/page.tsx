@@ -2,8 +2,9 @@ import Link from "next/link";
 
 import { PageHeader } from "@/components/app/bits";
 import { CoupleAvatars } from "@/components/app/couple";
-import { ChevronRightIcon, SignOutIcon } from "@/components/app/icons";
+import { ChevronRightIcon, DownloadIcon, SignOutIcon } from "@/components/app/icons";
 import { Money } from "@/components/app/money";
+import { APP_RELEASE } from "@/lib/app-release";
 import { requireUser } from "@/lib/auth/session";
 import { listConnections } from "@/lib/application/connections";
 import { loadAccounts, loadBudgets, loadSplitRules } from "@/lib/application/couple-data";
@@ -114,6 +115,19 @@ export default async function SettingsPage() {
         <Row href="/settings/accounts" title="Contas manuais" detail={manual.length ? manual.slice(0, 2).map((a, i) => <span key={a.id}>{i > 0 ? " · " : ""}{a.name}{a.balance_cents !== null ? <> · <Money cents={a.balance_cents} /></> : null}</span>) : "Carteira, dinheiro guardado…"} />
         <Row href="/settings/whatsapp" title="WhatsApp" detail={link?.verified_at ? `Vinculado${link.phone_normalized && !link.chat_id?.endsWith("@lid") ? ` · ${link.phone_normalized}` : ""}` : "Registrar gastos e receber avisos"} />
         <Row href="/settings/tags" title="Tags e regras de categoria" detail={partner ? "Valem para os dois" : undefined} />
+      </Group>
+
+      <Group label="App Android">
+        <li>
+          {/* Served by nginx from deploy/download/; a plain link so the browser downloads it. */}
+          <a href={APP_RELEASE.path} download className="flex min-h-14 items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-[#fafaf8] hover:text-foreground">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-medium">Baixar o app · versão {APP_RELEASE.version}</span>
+              <span className="block text-[13px] text-muted-foreground">{APP_RELEASE.notes.join(" · ")}</span>
+            </span>
+            <DownloadIcon className="size-5 shrink-0 text-muted-foreground" />
+          </a>
+        </li>
       </Group>
 
       <form action="/auth/signout" method="post">

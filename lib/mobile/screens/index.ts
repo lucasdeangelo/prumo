@@ -4,6 +4,7 @@ import * as cards from "./cards";
 import * as core from "./core";
 import * as couple from "./couple";
 import * as investments from "./investments";
+import * as purchases from "./purchases";
 import * as settings from "./settings";
 
 type Loader = (params: Record<string, string>, search: Record<string, string>) => Promise<unknown>;
@@ -22,6 +23,17 @@ const ROUTES: Array<[string, Loader]> = [
   ["subscriptions/new", core.newSubscription],
   ["accounts/:id", core.account],
   ["help/updates", core.helpUpdates],
+  ["purchases", purchases.home],
+  ["purchases/new", purchases.newPlan],
+  ["purchases/link", purchases.saveLink],
+  ["purchases/reserve", purchases.reserve],
+  ["purchases/lists", purchases.lists],
+  ["purchases/lists/new", purchases.newList],
+  ["purchases/lists/:id", purchases.list],
+  ["purchases/lists/:id/debit", purchases.listDebit],
+  ["purchases/:id", purchases.plan],
+  ["purchases/:id/edit", purchases.editPlan],
+  ["purchases/:id/links/:linkId", purchases.editLink],
   ["cards", cards.cards],
   ["cards/:id/batch", cards.cardBatch],
   ["cards/:id/settle", cards.cardSettle],

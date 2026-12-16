@@ -83,6 +83,7 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
     <div className="grid gap-4">
       <PageHeader
         title="Assinaturas"
+        back="/monthly"
         action={<div className="flex items-center gap-1"><HideValuesToggle /><IconLink href="/subscriptions/new" label="Nova assinatura" tone="tint"><PlusIcon className="size-5" strokeWidth={1.8} /></IconLink></div>}
       />
       {partner ? (

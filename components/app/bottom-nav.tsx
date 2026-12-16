@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { CalendarIcon, CardIcon, HomeIcon, RepeatIcon, TrendIcon } from "@/components/app/icons";
+import { BagIcon, CalendarIcon, CardIcon, HomeIcon, TrendIcon } from "@/components/app/icons";
 import { cn } from "@/lib/utils";
 
-// Navigation map: fixed bottom bar Início · Mês · Cartões · Assinaturas · Investimentos.
-// Upcoming bills live under Mês; Ajustes (tags, connections) opens from the gear on Início.
+// Navigation map: fixed bottom bar Início · Mês · Cartões · Compras · Investimentos.
+// Upcoming bills and Assinaturas live under Mês; Ajustes opens from the couple's avatar on Início.
 const ITEMS = [
   { href: "/overview", label: "Início", icon: HomeIcon, match: ["/overview", "/settings"] },
-  { href: "/monthly", label: "Mês", icon: CalendarIcon, match: ["/monthly", "/upcoming", "/transactions"] },
+  { href: "/monthly", label: "Mês", icon: CalendarIcon, match: ["/monthly", "/upcoming", "/transactions", "/subscriptions"] },
   { href: "/cards", label: "Cartões", icon: CardIcon, match: ["/cards"] },
-  { href: "/subscriptions", label: "Assinaturas", icon: RepeatIcon, match: ["/subscriptions"] },
+  { href: "/purchases", label: "Compras", icon: BagIcon, match: ["/purchases"] },
   { href: "/investments", label: "Investimentos", icon: TrendIcon, match: ["/investments"] },
 ];
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { enqueueDueNotifications } from "@/lib/application/notifications";
+import { refreshDuePrices } from "@/lib/application/purchases";
 import { getServerEnv } from "@/lib/env.server";
 import { safeEqual } from "@/lib/internal/auth";
 
@@ -13,5 +14,8 @@ export async function GET(request: Request) {
   if (!secret || !safeEqual(auth, `Bearer ${secret}`)) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
-  return NextResponse.json(await enqueueDueNotifications());
+  const notifications = await enqueueDueNotifications();
+  // Compras: the daily price check of saved product links (and the price-drop notices).
+  const prices = await refreshDuePrices().catch((error: unknown) => ({ error: error instanceof Error ? error.message : "falhou" }));
+  return NextResponse.json({ ...notifications, prices });
 }

@@ -8,6 +8,7 @@ import { CoupleAvatars } from "@/ui/finance";
 import { Flex, Label, ListGroup, PageHeader, Press, Txt } from "@/ui/kit";
 import { Screen } from "@/ui/screen";
 import { colors, radius, type Person } from "@/ui/theme";
+import { AppVersion } from "@/ui/update-banner";
 
 type Data = {
   email: string | null;
@@ -113,6 +114,7 @@ function SettingsView({ d }: { d: Data }) {
         <SignOutIcon size={16} color={colors.mutedForeground} />
         <Txt size={15} weight="medium" color={colors.mutedForeground}>{leaving ? "Saindo…" : "Sair"}</Txt>
       </Pressable>
+      <AppVersion />
     </>
   );
 }

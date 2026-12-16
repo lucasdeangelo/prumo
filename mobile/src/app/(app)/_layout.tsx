@@ -8,17 +8,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fetchScreen } from "@/lib/api";
 import { prefetchScreen } from "@/lib/query";
 import { useSession } from "@/lib/session";
-import { CalendarIcon, CardIcon, HomeIcon, PlusIcon, RepeatIcon, TrendIcon } from "@/ui/icons";
+import { BagIcon, CalendarIcon, CardIcon, HomeIcon, PlusIcon, TrendIcon } from "@/ui/icons";
 import { Txt } from "@/ui/kit";
 import { colors, fabShadow, spaceColor } from "@/ui/theme";
 
-// Navigation map: fixed bottom bar Início · Mês · Cartões · Assinaturas · Investimentos.
-// Upcoming bills live under Mês; Ajustes (tags, connections) opens from the gear on Início.
+// Navigation map: fixed bottom bar Início · Mês · Cartões · Compras · Investimentos.
+// Upcoming bills and Assinaturas live under Mês; Ajustes opens from the couple avatar on Início.
 const ITEMS = [
   { href: "/overview", label: "Início", icon: HomeIcon, match: ["/overview", "/settings"] },
-  { href: "/monthly", label: "Mês", icon: CalendarIcon, match: ["/monthly", "/upcoming", "/transactions"] },
+  { href: "/monthly", label: "Mês", icon: CalendarIcon, match: ["/monthly", "/upcoming", "/transactions", "/subscriptions"] },
   { href: "/cards", label: "Cartões", icon: CardIcon, match: ["/cards"] },
-  { href: "/subscriptions", label: "Assinaturas", icon: RepeatIcon, match: ["/subscriptions"] },
+  { href: "/purchases", label: "Compras", icon: BagIcon, match: ["/purchases"] },
   { href: "/investments", label: "Investimentos", icon: TrendIcon, match: ["/investments"] },
 ] as const;
 
@@ -29,7 +29,7 @@ export default function AppLayout() {
   // Warm the main tabs right after sign-in so switching tabs is instant.
   useEffect(() => {
     const month = monthOf(todayIn());
-    for (const path of ["overview", `monthly/${month}`, "cards", "subscriptions", "investments"]) prefetchScreen(path, space).catch(() => {});
+    for (const path of ["overview", `monthly/${month}`, "cards", "purchases", "investments"]) prefetchScreen(path, space).catch(() => {});
   }, [space]);
 
   return (

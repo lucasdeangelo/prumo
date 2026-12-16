@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { ChatIcon, DownloadIcon, HomeIcon, PrumoLogo, PrumoSymbol, RepeatIcon } from "@/components/app/icons";
 import { Button } from "@/components/ui/button";
+import { APP_RELEASE } from "@/lib/app-release";
 
 // Copy from the "01 Marca" board: the plumb line, and three principles.
 const principles = [
@@ -44,7 +45,7 @@ export default function Home() {
                   Baixar o app para Android
                 </a>
               </Button>
-              <p className="text-[13px] text-muted-foreground">Arquivo APK. No celular, permita instalar apps do navegador quando pedir.</p>
+              <p className="text-[13px] text-muted-foreground">Versão {APP_RELEASE.version}. Arquivo APK. No celular, permita instalar apps do navegador quando pedir.</p>
             </div>
           </div>
 
