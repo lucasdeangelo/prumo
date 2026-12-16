@@ -13,6 +13,7 @@ import { estimateAtMaturity, ratesFromSnapshot, termsFromRow } from "@/lib/domai
 import { describeAsset, gain, gainSince, isOpen, netIfWithdrawn, portfolioSummary } from "@/lib/domain/investments";
 import { listTotals } from "@/lib/domain/purchases";
 import { draftFromAi, parseMessage, type ListItemDraft, type QueryKind, type TransactionDraft } from "@/lib/domain/whatsapp-intent";
+import { APP_RELEASE } from "@/lib/app-release";
 import { requireServerEnv } from "@/lib/env.server";
 import { hmacHex } from "@/lib/internal/auth";
 import { listAccounts, listBills, listSubscriptions, listTags, listTransactions } from "@/lib/repositories/reads";
@@ -108,6 +109,7 @@ export const HELP_TEXT = [
   "🏷️ Use #tag para escolher: *gastei 30 uber #transporte*",
   "✅ *paguei aluguel* — quita uma conta futura pelo nome",
   "",
+  "🌐 *site* — link do Prumo na web e do app",
   "📊 *resumo* · *saldo* · *contas* · *assinaturas* · *últimas*",
   "📈 *investimentos* · *investimento cdb nubank* · *metas* · *meta viagem*",
   "",
@@ -159,6 +161,13 @@ export async function interpret(userId: string, text: string, aiOutput?: unknown
   switch (intent.kind) {
     case "help":
       return { kind: "reply", text: HELP_TEXT };
+    case "site": {
+      const url = requireServerEnv("APP_URL").replace(/\/$/, "");
+      return {
+        kind: "reply",
+        text: [`🌐 *Prumo na web:* ${url}`, "", `📱 *App Android (versão ${APP_RELEASE.version}):* ${url}${APP_RELEASE.path}`].join("\n"),
+      };
+    }
     case "link":
       return { kind: "reply", text: "ℹ️ Este WhatsApp já está vinculado." };
     case "lists":
