@@ -5,6 +5,7 @@ import { formatBRL } from "@/lib/domain/money";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { checkBudgetAlerts } from "./plans";
+import { pendingStatementReminders } from "./statement-import";
 
 type Pending = { user_id: string; type: string; dedupe_key: string; text: string };
 
@@ -77,6 +78,9 @@ export async function enqueueDueNotifications(now = new Date()) {
       });
     }
   }
+
+  // "Lembrar de importar": on the 1st, accounts fed by statements ask for last month's file.
+  pending.push(...(await pendingStatementReminders(users, today)));
 
   let queued = 0;
   for (const item of pending) {

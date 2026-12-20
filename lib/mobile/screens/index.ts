@@ -3,6 +3,7 @@ import "server-only";
 import * as cards from "./cards";
 import * as core from "./core";
 import * as couple from "./couple";
+import * as imports from "./imports";
 import * as investments from "./investments";
 import * as settings from "./settings";
 
@@ -35,6 +36,11 @@ const ROUTES: Array<[string, Loader]> = [
   ["settings/connections/:itemId/disconnect", settings.disconnect],
   ["settings/tags", settings.tags],
   ["settings/whatsapp", settings.whatsapp],
+  ["settings/import", imports.importList],
+  ["settings/import/:id", imports.importDraft],
+  ["settings/import/:id/columns", imports.importColumns],
+  ["settings/import/:id/review", imports.importReview],
+  ["settings/import/:id/done", imports.importDone],
   ["couple", couple.couple],
   ["couple/approvals", couple.approvals],
   ["couple/approvals/new", couple.newApproval],

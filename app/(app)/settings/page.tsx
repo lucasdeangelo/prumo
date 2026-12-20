@@ -9,6 +9,7 @@ import { listConnections } from "@/lib/application/connections";
 import { loadAccounts, loadBudgets, loadSplitRules } from "@/lib/application/couple-data";
 import { freeMoneyAllowance, getHousehold, listProposals } from "@/lib/application/household";
 import { listPrivacyRules } from "@/lib/application/privacy";
+import { listStatementAccounts } from "@/lib/application/statement-import";
 import { sharePercentLabel } from "@/lib/domain/couple";
 import { todayIn } from "@/lib/domain/dates";
 import { getWhatsappLink } from "@/lib/repositories/reads";
@@ -43,11 +44,11 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
 export default async function SettingsPage() {
   const { user, db } = await requireUser();
   // What depends only on me starts together with the household lookup.
-  const mine = Promise.all([loadAccounts([user.id]), listPrivacyRules(user.id), listConnections(user.id), getWhatsappLink(db, user.id)]);
+  const mine = Promise.all([loadAccounts([user.id]), listPrivacyRules(user.id), listConnections(user.id), getWhatsappLink(db, user.id), listStatementAccounts(user.id)]);
   mine.catch(() => {});
   const household = await getHousehold(user.id);
   const partner = household?.partner ?? null;
-  const [[accounts, rules, connections, link], budgets, proposals, splitRules, freeMine] = await Promise.all([
+  const [[accounts, rules, connections, link, statementAccounts], budgets, proposals, splitRules, freeMine] = await Promise.all([
     mine,
     household ? loadBudgets(household.id) : Promise.resolve([]),
     household ? listProposals(household.id) : Promise.resolve([]),
@@ -110,6 +111,12 @@ export default async function SettingsPage() {
           title="Conexões (Open Finance)"
           detail={banks.size ? `${banks.size} ${banks.size === 1 ? "banco" : "bancos"}${failing.length ? ` · ${failing.join(", ")} ${failing.length === 1 ? "precisa de atenção" : "precisam de atenção"}` : ""}` : "Nenhum banco conectado"}
           alert={failing.length > 0}
+        />
+        <Row
+          href="/settings/import"
+          title="Importar extratos"
+          detail={`Bancos fora do Open Finance${statementAccounts.length ? ` · ${[...new Set(statementAccounts.map((a) => a.institution ?? a.name))].join(", ")}` : ""}`}
+          alert={statementAccounts.some((a) => a.stale)}
         />
         <Row href="/settings/accounts" title="Contas manuais" detail={manual.length ? manual.slice(0, 2).map((a, i) => <span key={a.id}>{i > 0 ? " · " : ""}{a.name}{a.balance_cents !== null ? <> · <Money cents={a.balance_cents} /></> : null}</span>) : "Carteira, dinheiro guardado…"} />
         <Row href="/settings/whatsapp" title="WhatsApp" detail={link?.verified_at ? `Vinculado${link.phone_normalized && !link.chat_id?.endsWith("@lid") ? ` · ${link.phone_normalized}` : ""}` : "Registrar gastos e receber avisos"} />

@@ -25,7 +25,8 @@ Detalhes em [docs/phases/COUPLE_REPORT.md](docs/phases/COUPLE_REPORT.md).
 | **Mês** (`/monthly/AAAA-MM`) | Navegação entre meses, gasto acumulado vs. mês anterior, ranking por tag (toque filtra), lista por dia, exportar CSV |
 | **Futuras** (`/upcoming`) | Contas a pagar/receber em 30/90/180 dias. "Registrada" = cadastrada; "Prevista" = repetição calculada ou cobrança de assinatura. Pagar cria a movimentação (ou vincula uma do extrato) e agenda a próxima |
 | **Assinaturas** (`/subscriptions`) | Ativas, custo mensal/anual, sugestões detectadas ("É assinatura" / "Não é"), cadastro manual |
-| **Ajustes** (`/settings`) | Conectar banco (Pluggy), sincronizar, contas manuais, vincular WhatsApp, tags e regras |
+| **Ajustes** (`/settings`) | Conectar banco (Pluggy), sincronizar, importar extratos, contas manuais, vincular WhatsApp, tags e regras |
+| **Importar extratos** (`/settings/import`) | Para bancos fora do Open Finance: manda o extrato (OFX, CSV ou PDF), escolhe a conta, confere novos / já no Prumo / para revisar e importa. Dá para desfazer; lembrete mensal no WhatsApp |
 
 **Tags automáticas**, nesta ordem: suas regras → nome do estabelecimento (iFood, Uber, Netflix…) → categoria do banco → "Outros". Ao corrigir a tag de uma movimentação, marque "usar sempre" e o Prumo cria a regra e reclassifica as anteriores automáticas.
 

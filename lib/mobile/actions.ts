@@ -7,6 +7,7 @@ import * as couple from "@/app/(app)/couple-actions";
 import * as plan from "@/app/(app)/couple/plan-actions";
 import * as invest from "@/app/(app)/investments/actions";
 import * as manual from "@/app/(app)/investments/manual-actions";
+import * as imports from "@/app/(app)/settings/import/actions";
 
 type Runner = (form: FormData, args: unknown[]) => Promise<unknown>;
 
@@ -87,4 +88,12 @@ export const MOBILE_ACTIONS = {
   setImport: form(connect.setImportAction),
   importConnection: id(connect.importConnectionAction),
   disconnect: form(connect.disconnectAction),
+  // Importar extratos (the file goes as base64 in `content`, with `fileName`)
+  uploadStatement: state(imports.uploadStatementAction),
+  chooseImportAccount: state(imports.chooseImportAccountAction),
+  saveImportMapping: state(imports.saveImportMappingAction),
+  importRules: form(imports.importRulesAction),
+  confirmImport: state(imports.confirmImportAction),
+  undoImport: form(imports.undoImportAction),
+  statementReminder: form(imports.statementReminderAction),
 } satisfies Record<string, Runner>;

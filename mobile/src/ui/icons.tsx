@@ -30,6 +30,8 @@ export const WalletIcon = make(<><Rect x="3" y="6" width="18" height="13" rx="2.
 export const BankIcon = make(<Path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" />);
 export const ChatIcon = make(<Path d="M4 19l1.3-3.9A8 8 0 1 1 8.9 18.7z" />);
 export const TagIcon = make(<><Path d="M3 12V4h8l9 9-8 8z" /><Circle cx="7.5" cy="8.5" r="1.2" /></>);
+export const UploadIcon = make(<><Path d="M12 16V4M7 9l5-5 5 5" /><Path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></>);
+export const FileIcon = make(<><Path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><Path d="M14 3v5h5M9 13h6M9 17h4" /></>);
 export const DownloadIcon = make(<Path d="M12 4v11M7 10l5 5 5-5M5 20h14" />);
 export const SparkIcon = make(<Path d="M12 4l1.6 4.4L18 10l-4.4 1.6L12 16l-1.6-4.4L6 10l4.4-1.6z" />);
 export const ChevronRightIcon = make(<Path d="M9 5l7 7-7 7" />);

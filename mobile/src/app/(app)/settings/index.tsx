@@ -22,6 +22,9 @@ type Data = {
   budgetTotalCents: number;
   freeMineCents: number | null;
   freeProposal: boolean;
+  /** Servers older than app 2.1.0 do not send these. */
+  statementBanks?: string[];
+  statementStale?: boolean;
 };
 
 function SettingsRow({ href, title, detail, alert }: { href: string; title: string; detail?: string; alert?: boolean }) {
@@ -99,6 +102,7 @@ function SettingsView({ d }: { d: Data }) {
           detail={d.banksCount ? `${d.banksCount} ${d.banksCount === 1 ? "banco" : "bancos"}${d.failing.length ? ` · ${d.failing.join(", ")} ${d.failing.length === 1 ? "precisa de atenção" : "precisam de atenção"}` : ""}` : "Nenhum banco conectado"}
           alert={d.failing.length > 0}
         />
+        <SettingsRow href="/settings/import" title="Importar extratos" detail={`Bancos fora do Open Finance${d.statementBanks?.length ? ` · ${d.statementBanks.join(", ")}` : ""}`} alert={d.statementStale} />
         <SettingsRow href="/settings/accounts" title="Contas manuais" detail={d.manual.length ? d.manual.slice(0, 2).map((a) => `${a.name}${a.balance_cents !== null ? ` · ${formatBRL(a.balance_cents)}` : ""}`).join(" · ") : "Carteira, dinheiro guardado…"} />
         <SettingsRow href="/settings/whatsapp" title="WhatsApp" detail={d.whatsapp ? `Vinculado${d.whatsapp.phone ? ` · ${d.whatsapp.phone}` : ""}` : "Registrar gastos e receber avisos"} />
         <SettingsRow href="/settings/tags" title="Tags e regras de categoria" detail={c ? "Valem para os dois" : undefined} />

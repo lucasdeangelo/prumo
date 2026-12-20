@@ -24,6 +24,7 @@ Phases 3–15 were delivered together on 2026-11-04 (see [PHASE_3_15_REPORT.md](
 - [x] Phase 15 — Notifications
 - [x] Couple — households, Meu/Nosso, visibility, privacy, guided Open Finance, cards and shared invoice, budget, goals, combinados, free money, look back ([COUPLE_REPORT.md](docs/phases/COUPLE_REPORT.md))
 - [x] Investments — 5 phases: data model, sync, web screens, goals and links, manual investments and estimates, app 2.0.0 ([INVESTMENTS_PLAN.md](docs/INVESTMENTS_PLAN.md), [INVESTMENTS_REPORT.md](docs/phases/INVESTMENTS_REPORT.md))
+- [x] Statement import — OFX, CSV and PDF files for banks outside Open Finance, review, undo and monthly reminder ([STATEMENT_IMPORT_REPORT.md](docs/phases/STATEMENT_IMPORT_REPORT.md))
 - [ ] Phase 16 — Hardening
 - [ ] Phase 17 — Deploy
 

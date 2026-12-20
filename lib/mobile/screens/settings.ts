@@ -6,6 +6,7 @@ import { listConnections } from "@/lib/application/connections";
 import { loadAccounts, loadBudgets, loadCategoryNames, loadFacts, loadSplitRules } from "@/lib/application/couple-data";
 import { freeMoneyAllowance, getHousehold, listProposals } from "@/lib/application/household";
 import { listPrivacyRules } from "@/lib/application/privacy";
+import { listStatementAccounts } from "@/lib/application/statement-import";
 import { requireUser } from "@/lib/auth/session";
 import { sharePercentLabel } from "@/lib/domain/couple";
 import { addDays, todayIn } from "@/lib/domain/dates";
@@ -26,11 +27,11 @@ const hour = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digi
 
 export async function settings() {
   const { user, db } = await requireUser();
-  const mine = Promise.all([loadAccounts([user.id]), listPrivacyRules(user.id), listConnections(user.id), getWhatsappLink(db, user.id)]);
+  const mine = Promise.all([loadAccounts([user.id]), listPrivacyRules(user.id), listConnections(user.id), getWhatsappLink(db, user.id), listStatementAccounts(user.id)]);
   mine.catch(() => {});
   const household = await getHousehold(user.id);
   const partner = household?.partner ?? null;
-  const [[accounts, rules, connections, link], budgets, proposals, splitRules, freeMine] = await Promise.all([
+  const [[accounts, rules, connections, link, statementAccounts], budgets, proposals, splitRules, freeMine] = await Promise.all([
     mine,
     household ? loadBudgets(household.id) : Promise.resolve([]),
     household ? listProposals(household.id) : Promise.resolve([]),
@@ -63,6 +64,8 @@ export async function settings() {
     budgetTotalCents: budgets.reduce((s: number, b: { limitCents: number }) => s + b.limitCents, 0),
     freeMineCents: freeMine,
     freeProposal: proposals.some((p: { kind: string }) => p.kind === "free_money"),
+    statementBanks: [...new Set(statementAccounts.map((a) => a.institution ?? a.name))],
+    statementStale: statementAccounts.some((a) => a.stale),
   };
 }
 
