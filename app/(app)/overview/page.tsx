@@ -129,6 +129,8 @@ async function MeuHome({ userId, db, household, ctxIn, today, month, lowerMonth,
 
       <BalanceCard balanceCents={bankAccounts.reduce((s, a) => s + (a.balance_cents ?? 0), 0)} hasBalance={bankAccounts.length > 0} />
 
+      <InvestmentsLink />
+
       {accounts.length > 0 ? (
         <section className="grid gap-1.5">
           <SectionHeader
@@ -291,6 +293,8 @@ async function NossoHome({ userId, household, ctxIn, today, month, lowerMonth, h
         </Link>
       )}
 
+      <InvestmentsLink />
+
       {pending[0] ? (
         <Link href={`/couple/approvals/${pending[0].id}`} className="block rounded-2xl border border-border bg-card p-5 text-foreground no-underline hover:text-foreground">
           <div className="flex items-center justify-between">
@@ -399,5 +403,18 @@ async function NossoHome({ userId, household, ctxIn, today, month, lowerMonth, h
         hasBalance={shared.some((a) => a.balance !== null)}
       />
     </>
+  );
+}
+
+/** Investimentos has no tab of its own: it opens from here. */
+function InvestmentsLink() {
+  return (
+    <Link href="/investments" className="flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-foreground no-underline hover:text-foreground">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-medium">Investimentos</span>
+        <span className="block text-[13px] text-muted-foreground">Patrimônio, ativos e proventos</span>
+      </span>
+      <ChevronRightIcon className="size-4 text-muted-foreground" />
+    </Link>
   );
 }

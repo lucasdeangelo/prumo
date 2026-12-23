@@ -1,0 +1,56 @@
+# Planejamentos report (2026-12-23)
+
+Implements the "Planejamentos" screens of the design canvas "Prumo — Design System" (*Planos*, *PlanoNovo*, *PlanoViagem*, *PlanoRoteiro*, *PlanoItem* and *PlanoFesta*) on the web. The Android app is not changed yet.
+
+## What was built
+
+| Screen | Web route | What it does |
+| --- | --- | --- |
+| List | `/plans` | Next planning with its countdown, filter by kind, one card per planning, "Para esta semana" from all of them, and the past ones. Opened by the new "Planos" tab. |
+| New | `/plans/new` | Viagem, Evento or Festa; name, place, dates, budget, ready-made checklists, an optional savings goal, Meu or Nosso. |
+| Planning | `/plans/[id]` | Cover, budget (paid, to pay, free), linked goal, schedule, checklist, "Quem pagou" with the 50/50 transfer, share. A party or an event also shows the guests. |
+| Schedule | `/plans/[id]/day/[date]`, `stops/new`, `stops/[stopId]` | Stops of a day in order of time, with address, cost, reservation, links and files; the route opens in Google Maps. |
+| Item | `/plans/[id]/items/[itemId]` | Amount, instalments, quotes, address, links, files, notes, and the bank debit that paid each instalment. |
+| Instalment | `.../payments/[paymentId]` | Mark as paid (by whom, when), link to a debit, undo, delete. |
+| Others | `checklist`, `guests`, `photos`, `edit` | Whole checklist by group; guests and their answers; album; edit, finish or delete the planning. |
+
+The bottom bar follows the canvas: Início, Mês, Cartões, Compras, Planos. Investimentos left the bar and opens from Início.
+
+## Rules
+
+Calculations are in `lib/domain/planning.ts`, reads and writes in `lib/application/planning.ts`.
+
+- **Committed** is everything with a price, paid or not, estimates included (shown with ≈). It adds the checklist and the schedule.
+- **Cost of an item**: its amount, or the sum of its instalments when that is higher. With neither, the cheapest quote counts as an estimate; choosing a quote sets the amount.
+- **Paid**: the instalments marked as paid. An item without instalments counts as paid by whoever ticks it.
+- **50/50**: only in Nosso. Half of the difference between what each one paid.
+- **Bank debits**: each person links only their own debits. The item page suggests one when the amount is within 2% and the date within five days. The partner sees the merchant and account of the linked debit, not the transaction.
+- **This week**: instalments and open items due within seven days, overdue ones included.
+- **Space**: a Meu planning exists only for its owner; for anyone else its pages and files answer 404. Both members see and edit a Nosso one.
+- **Files**: JPG, PNG, WebP or PDF up to 10 MB, checked by content. They stay in a private bucket and pass through `/plans/files/[id]`, which checks access on each request. Deleting a planning deletes its files.
+
+## Data
+
+Migration `202612230001_plannings.sql`: nine tables (`plannings` and its days, stops, items, payments, quotes, links, files, guests), RLS select by space, server-only writes, and the private storage bucket `plannings`. See [DATA_MODEL.md](../../DATA_MODEL.md).
+
+## Gates
+
+- `npm run lint`, `npx tsc --noEmit`, `npm test` (188 tests), `npm run build`.
+- `npm run test:db`: every suite, including the new one, which checks isolation, cross-planning links and the same-person debit.
+- Local Supabase, in a browser at 390 px (a trip also at 1280 px), with two test accounts:
+  - a trip in Nosso, a party in Meu and an event, from creation to deletion;
+  - instalment suggested, linked and unlinked; the other instalment paid by the partner, with the 50/50 amount checked;
+  - quotes, guests, photos, share;
+  - the partner gets 404 on the Meu party, its guests, checklist and files.
+
+## Limits
+
+- The map of a day is a drawing of the order of the stops, not a real map. The addresses open in Google Maps.
+- No reminders by notification or WhatsApp yet, and the bot does not know about plannings.
+- A planning is shared as an image; there is no public link.
+- Not in the Android app: the "Planos" tab appears only on the web.
+
+## To deploy
+
+1. `npx supabase db push`, to apply the migration (it also creates the bucket).
+2. Rebuild `app`.

@@ -3,17 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { BagIcon, CalendarIcon, CardIcon, HomeIcon, TrendIcon } from "@/components/app/icons";
+import { BagIcon, CalendarIcon, CardIcon, FlagIcon, HomeIcon } from "@/components/app/icons";
 import { cn } from "@/lib/utils";
 
-// Navigation map: fixed bottom bar Início · Mês · Cartões · Compras · Investimentos.
-// Upcoming bills and Assinaturas live under Mês; Ajustes opens from the couple's avatar on Início.
+// Navigation map: fixed bottom bar Início · Mês · Cartões · Compras · Planos.
+// Upcoming bills and Assinaturas live under Mês; Investimentos and Ajustes open from Início.
 const ITEMS = [
-  { href: "/overview", label: "Início", icon: HomeIcon, match: ["/overview", "/settings"] },
+  { href: "/overview", label: "Início", icon: HomeIcon, match: ["/overview", "/settings", "/investments"] },
   { href: "/monthly", label: "Mês", icon: CalendarIcon, match: ["/monthly", "/upcoming", "/transactions", "/subscriptions"] },
   { href: "/cards", label: "Cartões", icon: CardIcon, match: ["/cards"] },
   { href: "/purchases", label: "Compras", icon: BagIcon, match: ["/purchases"] },
-  { href: "/investments", label: "Investimentos", icon: TrendIcon, match: ["/investments"] },
+  { href: "/plans", label: "Planos", icon: FlagIcon, match: ["/plans"] },
 ];
 
 /** `month` (AAAA-MM) points Mês straight at the current month, skipping a redirect. */

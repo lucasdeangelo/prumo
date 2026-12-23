@@ -21,7 +21,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { parseBRL } from "@/lib/domain/money";
 import { normalizePixKey } from "@/lib/domain/pix";
 import { safeRelativePath } from "@/lib/safe-path";
-import { SPACE_COOKIE } from "@/lib/space";
+import { SPACE_COOKIE, SPACE_COOKIE_OPTIONS } from "@/lib/space";
 
 export type ActionState = { error?: string; ok?: string; code?: string } | undefined;
 
@@ -39,7 +39,7 @@ function safePath(value: FormDataEntryValue | null, fallback: string): string {
 export async function setSpaceAction(formData: FormData) {
   await requireUser();
   const space = formData.get("space") === "nosso" ? "nosso" : "meu";
-  (await cookies()).set(SPACE_COOKIE, space, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 365 });
+  (await cookies()).set(SPACE_COOKIE, space, SPACE_COOKIE_OPTIONS);
   redirect(safePath(formData.get("returnTo"), "/overview"));
 }
 
