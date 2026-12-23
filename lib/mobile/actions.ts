@@ -8,6 +8,7 @@ import * as plan from "@/app/(app)/couple/plan-actions";
 import * as invest from "@/app/(app)/investments/actions";
 import * as manual from "@/app/(app)/investments/manual-actions";
 import * as imports from "@/app/(app)/settings/import/actions";
+import * as buy from "@/app/(app)/purchases/actions";
 
 type Runner = (form: FormData, args: unknown[]) => Promise<unknown>;
 
@@ -80,6 +81,25 @@ export const MOBILE_ACTIONS = {
   batchOwner: state(cards.batchOwnerAction),
   settleInvoice: form(cards.settleInvoiceAction),
   editCardItem: state(cards.editCardItemAction),
+  // Compras
+  createPlan: state(buy.createPlanAction),
+  updatePlan: state(buy.updatePlanAction),
+  planStatus: form(buy.planStatusAction),
+  chooseLink: form(buy.chooseLinkAction),
+  addSaving: state(buy.addSavingAction),
+  pasteLink: form(buy.pasteLinkAction),
+  saveLink: state(buy.saveLinkAction),
+  updateLink: state(buy.updateLinkAction),
+  removeLink: form(buy.removeLinkAction),
+  linkCharge: form(buy.linkChargeAction),
+  unlinkCharge: form(buy.unlinkChargeAction),
+  saveReserve: state(buy.saveReserveAction),
+  createList: state(buy.createListAction),
+  addItem: state(buy.addItemAction),
+  itemStatus: form(buy.itemStatusAction),
+  removeItem: form(buy.removeItemAction),
+  repeatList: state(buy.repeatListAction),
+  linkListDebit: state(buy.linkListDebitAction),
   // Conexão com bancos
   connectToken: none(connect.connectTokenAction),
   stageConnection: id(connect.stageConnectionAction),

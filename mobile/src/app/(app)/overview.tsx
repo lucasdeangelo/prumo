@@ -3,13 +3,14 @@ import { formatDayShort, formatMonthLong } from "@domain/dates";
 import { formatBRL } from "@domain/money";
 import { View } from "react-native";
 
-import { ChevronRightIcon, GearIcon } from "@/ui/icons";
+import { ChevronRightIcon } from "@/ui/icons";
 import { Amount, BalanceCard, CoupleAvatars, InstitutionMark, SegmentBar, SpaceSwitcher, UpdatedAt, VisibilityBadge } from "@/ui/finance";
 import { HomeAnalytics, type HomeAnalyticsView } from "@/ui/home";
 
-import { Button, Card, EmptyState, IconButton,Flex, Label, ListGroup, Pill, Press, Row, SectionHeader, TextLink, Title, Txt, go } from "@/ui/kit";
+import { Button, Card, EmptyState, Flex, Label, ListGroup, Pill, Press, Row, SectionHeader, TextLink, Title, Txt, go } from "@/ui/kit";
 import { Screen } from "@/ui/screen";
 import { colors, PERSON_BG, radius, type Person } from "@/ui/theme";
+import { UpdateBanner } from "@/ui/update-banner";
 
 type Data = {
   space: "meu" | "nosso";
@@ -104,7 +105,8 @@ export default function Overview() {
     <Screen<Data> path="overview">
       {(d) => (
         <>
-          <SpaceSwitcher me={d.me} partner={d.partner} hideValues trailing={<IconButton href="/settings" label="Ajustes"><GearIcon size={22} /></IconButton>} />
+          <SpaceSwitcher me={d.me} partner={d.partner} hideValues profileHref="/settings" />
+          <UpdateBanner />
           {d.mode === "invite" ? <InviteCard /> : d.mode === "nosso" ? <NossoHome d={d} n={d.nosso!} /> : <MeuHome d={d} m={d.meu!} />}
         </>
       )}

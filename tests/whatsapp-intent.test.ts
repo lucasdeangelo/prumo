@@ -28,6 +28,9 @@ describe("WhatsApp message parsing", () => {
 
   it("recognizes commands and link codes", () => {
     expect(parseMessage("ajuda", today)).toEqual({ kind: "help" });
+    expect(parseMessage("site", today)).toEqual({ kind: "site" });
+    expect(parseMessage("Link do app", today)).toEqual({ kind: "site" });
+    expect(parseMessage("lista site", today)).toEqual({ kind: "lists", name: "site" });
     expect(parseMessage("saldo", today)).toEqual({ kind: "query", query: "balance" });
     expect(parseMessage("Resumo do mês", today)).toEqual({ kind: "query", query: "summary" });
     expect(parseMessage("próximas contas", today)).toEqual({ kind: "query", query: "upcoming" });
@@ -37,6 +40,52 @@ describe("WhatsApp message parsing", () => {
   it("sends ambiguous messages with numbers to the AI fallback", () => {
     expect(parseMessage("almoço com a equipe ficou 62 conto", today)).toEqual({ kind: "needs_ai" });
     expect(parseMessage("bom dia", today)).toEqual({ kind: "unknown" });
+  });
+});
+
+describe("Shopping list commands", () => {
+  it("shows all lists or one by name", () => {
+    expect(parseMessage("listas", today)).toEqual({ kind: "lists" });
+    expect(parseMessage("Minhas listas", today)).toEqual({ kind: "lists" });
+    expect(parseMessage("lista de compras", today)).toEqual({ kind: "lists" });
+    expect(parseMessage("lista Compra do mês", today)).toEqual({ kind: "lists", name: "Compra do mês" });
+    expect(parseMessage("lista do mercado", today)).toEqual({ kind: "lists", name: "mercado" });
+  });
+
+  it("creates lists, guessing the kind and the space", () => {
+    expect(parseMessage("nova lista feira", today)).toEqual({ kind: "new_list", name: "Feira", listKind: "market", space: null, items: [] });
+    expect(parseMessage("criar lista de Presentes da minha mãe", today)).toMatchObject({ name: "Presentes da minha mãe", listKind: "diverse", space: null });
+    expect(parseMessage("nova lista minha farmácia", today)).toMatchObject({ name: "Farmácia", space: "meu" });
+    expect(parseMessage("adicionar lista viagem nossa", today)).toMatchObject({ name: "Viagem", space: "nosso" });
+    expect(parseMessage("nova lista mercado: arroz, 2 feijão e 1kg de carne", today)).toEqual({
+      kind: "new_list",
+      name: "Mercado",
+      listKind: "market",
+      space: null,
+      items: [
+        { name: "Arroz", quantity: null },
+        { name: "Feijão", quantity: "2" },
+        { name: "Carne", quantity: "1kg" },
+      ],
+    });
+  });
+
+  it("adds items to a list by name", () => {
+    expect(parseMessage("adicionar arroz, 2 leite na lista mercado", today)).toEqual({
+      kind: "add_items",
+      list: "mercado",
+      items: [
+        { name: "Arroz", quantity: null },
+        { name: "Leite", quantity: "2" },
+      ],
+    });
+    expect(parseMessage("coloca pão na lista da padaria", today)).toMatchObject({ kind: "add_items", list: "padaria", items: [{ name: "Pão" }] });
+    expect(parseMessage("lista mercado: café\nAçúcar", today)).toMatchObject({ kind: "add_items", list: "mercado", items: [{ name: "Café" }, { name: "Açúcar" }] });
+  });
+
+  it("leaves expenses alone", () => {
+    expect(parseMessage("comprei 30 no mercado", today)).toMatchObject({ kind: "transaction" });
+    expect(parseMessage("gastei 12 na padaria", today)).toMatchObject({ kind: "transaction" });
   });
 });
 

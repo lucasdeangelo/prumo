@@ -174,8 +174,15 @@ export async function monthly({ month }: Record<string, string>) {
   const memberIds = [user.id, partner?.userId].filter(Boolean) as string[];
   const overdraftIn = nosso ? Promise.resolve([]) : overdraftFor(user.id, month);
   const syncedAtIn = month === monthOf(today) ? lastSyncAt(memberIds) : Promise.resolve(null);
+  // Assinaturas live in a panel inside Mês (navigation map).
+  const subsIn = month >= current
+    ? nosso
+      ? loadSharedPlans(memberIds).then((p) => p.subscriptions)
+      : listSubscriptions(db, user.id).then((list) => (partner ? list.filter((s) => s.scope !== "ours") : list))
+    : Promise.resolve([]);
   overdraftIn.catch(() => {});
   syncedAtIn.catch(() => {});
+  subsIn.catch(() => {});
 
   const [tags, transactions, previous, openBills] = nosso
     ? await (async () => {
@@ -190,7 +197,8 @@ export async function monthly({ month }: Record<string, string>) {
       ]);
   const monthBills = month >= current ? openBills : [];
   const summary = summarizeMonth(transactions, tags, month);
-  const [overdraft, syncedAt] = await Promise.all([overdraftIn, syncedAtIn]);
+  const [overdraft, syncedAt, subs] = await Promise.all([overdraftIn, syncedAtIn, subsIn]);
+  const activeSubs = subs.filter((s) => s.status === "active");
   const previousSummary = summarizeMonth(previous, tags, prev);
   const isCurrent = month === current;
   const todayDay = Number(today.slice(8, 10));
@@ -228,6 +236,18 @@ export async function monthly({ month }: Record<string, string>) {
     })),
     bills: monthBills.slice(0, 4).map((b) => ({ id: b.id, description: b.description, due_date: b.due_date, amount_cents: b.amount_cents, type: b.type })),
     line,
+    subscriptions: month >= current
+      ? {
+          activeCount: activeSubs.length,
+          monthlyCents: activeSubs.reduce((sum, s) => sum + monthlyEquivalentCents(s.amount_cents, s.frequency), 0),
+          candidates: subs.filter((s) => s.status === "candidate").length,
+          next: activeSubs
+            .filter((s) => s.next_charge_date && s.next_charge_date >= today)
+            .sort((a, b) => a.next_charge_date!.localeCompare(b.next_charge_date!))
+            .slice(0, 3)
+            .map((s) => ({ id: s.id, name: s.name, date: s.next_charge_date!, cents: s.amount_cents })),
+        }
+      : null,
     transactions: transactions.map(listTx),
     tags: tagViews(tags),
   };

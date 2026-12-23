@@ -35,7 +35,7 @@ function SubscriptionsView({ d }: { d: Data }) {
 
   return (
     <>
-      <PageHeader title="Assinaturas" action={<Row gap={4}><HideValuesButton /><IconButton href="/subscriptions/new" label="Nova assinatura" tone="tint"><PlusIcon size={20} color={colors.primary} strokeWidth={1.8} /></IconButton></Row>} />
+      <PageHeader title="Assinaturas" back="/monthly" action={<Row gap={4}><HideValuesButton /><IconButton href="/subscriptions/new" label="Nova assinatura" tone="tint"><PlusIcon size={20} color={colors.primary} strokeWidth={1.8} /></IconButton></Row>} />
       {d.hasPartner ? (
         <View style={{ gap: 8 }}>
           <Segmented label="De quem" value={d.ours ? "nossas" : "minhas"} onChange={(v) => router.setParams({ aba: v })} options={[{ value: "minhas", label: "Minhas" }, { value: "nossas", label: "Nossas" }]} />

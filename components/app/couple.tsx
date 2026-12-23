@@ -44,7 +44,8 @@ export function CoupleAvatars({ people, size = 36 }: { people: Person[]; size?: 
 }
 
 /** 01 · Seletor de espaço: segmented Meu | Nosso with the "who sees" caption under it. */
-export function SpaceSwitcher({ space, me, partner, returnTo, hideValues, trailing }: { space: "meu" | "nosso"; me: Person; partner: Person | null; returnTo: string; hideValues?: boolean; trailing?: React.ReactNode }) {
+/** `profileHref`: the avatars open it (Ajustes opens from the couple's avatar on Início). */
+export function SpaceSwitcher({ space, me, partner, returnTo, hideValues, trailing, profileHref }: { space: "meu" | "nosso"; me: Person; partner: Person | null; returnTo: string; hideValues?: boolean; trailing?: React.ReactNode; profileHref?: string }) {
   // "Sempre juntos, sempre na mesma ordem": the blue person first for both of them.
   const pair = partner ? (me.color === "blue" ? [me, partner] : [partner, me]) : [me];
   const caption = space === "nosso" ? `${pair.map((p) => p.name).join(" e ")} veem este espaço` : `Seu espaço. ${partner?.name ?? "Seu par"} só vê o que você compartilha.`;
@@ -70,7 +71,19 @@ export function SpaceSwitcher({ space, me, partner, returnTo, hideValues, traili
             );
           })}
         </div>
-        {space === "nosso" && partner ? <CoupleAvatars people={pair} size={32} /> : <Avatar person={me} size={32} />}
+        {profileHref ? (
+          <Link
+            href={profileHref}
+            aria-label={`${partner ? `Perfil do casal: ${pair.map((p) => p.name).join(" e ")}` : `Seu perfil: ${me.name}`} · Ajustes`}
+            className="-my-1 flex min-h-11 items-center rounded-full px-1 no-underline hover:opacity-90"
+          >
+            {partner ? <CoupleAvatars people={pair} size={32} /> : <Avatar person={me} size={32} />}
+          </Link>
+        ) : space === "nosso" && partner ? (
+          <CoupleAvatars people={pair} size={32} />
+        ) : (
+          <Avatar person={me} size={32} />
+        )}
         {hideValues ? <HideValuesToggle className={trailing ? "-my-1 -ml-1 -mr-2" : "-my-1 -ml-1 -mr-3"} /> : null}
         {trailing}
       </form>

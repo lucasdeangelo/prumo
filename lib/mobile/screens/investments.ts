@@ -88,21 +88,28 @@ export async function investments(_: Record<string, string>, search: Record<stri
   const me = household?.me ?? { userId: user.id, name: user.name?.split(" ")[0] ?? "Você", initial: (user.name ?? "V").charAt(0).toUpperCase(), color: "blue" as const };
   const partner = household?.partner ?? null;
   const memberIds = [user.id, partner?.userId].filter(Boolean) as string[];
-  const [rows, syncedAt, ourGoals, myGoals] = await Promise.all([
-    loadInvestments(memberIds),
+  const shown = space === "nosso" && partner ? "nosso" : "meu";
+  // Everything that only needs the asset list starts as soon as it arrives, next to the goals.
+  const rowsIn = loadInvestments(memberIds);
+  const openIn = rowsIn.then((rows) =>
+    rows.filter((r) => (shown === "nosso" ? r.scope === "ours" : r.user_id === user.id && (!partner || r.scope === "mine"))).filter(isOpen),
+  );
+  const [rows, syncedAt, ourGoals, myGoals, assetGoals, snapshots, income] = await Promise.all([
+    rowsIn,
     lastSyncAt(memberIds),
     household ? goalsOverview(household.id, today) : Promise.resolve([]),
     household ? goalsOverview(household.id, today, { ownerId: user.id }) : Promise.resolve([]),
+    rowsIn.then((r) => loadAssetGoals(r.map((x) => x.id))),
+    openIn.then((open) => loadSnapshots(open.map((r) => r.id))),
+    shown === "nosso" ? openIn.then((open) => loadIncome(open.map((r) => r.id), addDays(today, -365))) : Promise.resolve(0),
   ]);
-  const assetGoals = await loadAssetGoals(rows.map((r) => r.id));
   const inCoupleGoals = new Set([...assetGoals].filter(([, l]) => l.some((g) => g.scope === "ours")).map(([id]) => id));
   const chip = (r: InvestmentRow) => goalChip(assetGoals.get(r.id) ?? [], user.id, r.user_id, isOpen(r));
   const ownerName = (r: InvestmentRow) => (partner ? (r.user_id === partner.userId ? partner.name : me.name) : null);
 
-  const shown = space === "nosso" ? "nosso" : "meu";
-  const base = { space: shown, me: person(me), partner: partner ? person(partner) : null, period, syncedAt };
+  const base = { space: space === "nosso" ? "nosso" : "meu", me: person(me), partner: partner ? person(partner) : null, period, syncedAt };
 
-  if (shown === "nosso") {
+  if (space === "nosso") {
     if (!partner) return { ...base, mode: "invite" as const };
     const ours = rows.filter((r) => r.scope === "ours");
     const open = ours.filter(isOpen);
@@ -110,7 +117,6 @@ export async function investments(_: Record<string, string>, search: Record<stri
     const mine = rows.filter((r) => r.user_id === user.id && r.scope === "mine");
     const view = partnerInvestmentsView(partnerMine.map(toPortfolioItem), inCoupleGoals);
     const summary = portfolioSummary(ours.map(toPortfolioItem));
-    const [snapshots, income] = await Promise.all([loadSnapshots(open.map((r) => r.id)), loadIncome(open.map((r) => r.id), addDays(today, -365))]);
     const openGoals = ourGoals.filter((g) => g.status === "active" || g.status === "pending");
     const linked = new Set(openGoals.flatMap((g) => g.investmentIds));
     const free = open.filter((r) => !linked.has(r.id));
@@ -138,7 +144,6 @@ export async function investments(_: Record<string, string>, search: Record<stri
   const mine = rows.filter((r) => r.user_id === user.id && (!partner || r.scope === "mine"));
   const open = mine.filter(isOpen);
   const summary = portfolioSummary(mine.map(toPortfolioItem));
-  const snapshots = await loadSnapshots(open.map((r) => r.id));
   const seen = partnerInvestmentsView(mine.map(toPortfolioItem), inCoupleGoals);
   const seenText = !partner
     ? null

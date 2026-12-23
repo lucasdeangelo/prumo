@@ -14,8 +14,14 @@ export type TransactionDraft = {
 
 export type QueryKind = "summary" | "upcoming" | "balance" | "subscriptions" | "recent" | "investments" | "goals";
 
+export type ListItemDraft = { name: string; quantity: string | null };
+
 export type Intent =
   | { kind: "help" }
+  | { kind: "site" }
+  | { kind: "lists"; name?: string }
+  | { kind: "new_list"; name: string; listKind: "market" | "diverse"; space: "meu" | "nosso" | null; items: ListItemDraft[] }
+  | { kind: "add_items"; list: string; items: ListItemDraft[] }
   | { kind: "link"; code: string }
   | { kind: "query"; query: QueryKind; arg?: string }
   | { kind: "transaction"; draft: TransactionDraft }
@@ -84,6 +90,90 @@ function restoreSpelling(description: string, original: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+// ---------- Listas de compras ----------
+
+/** Lowercase, accent-free copy with the same length, so a match position also cuts the original. */
+function fold(text: string): string {
+  return Array.from(text, (c) => {
+    const f = c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    return f.length === c.length ? f : c;
+  }).join("");
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const MARKET = /\b(?:mercado|supermercado|feira|atacad\w*|hortifruti|sacolao|acougue|padaria|compras? do mes|rancho)\b/;
+const MAX_ITEMS = 30;
+
+/** "arroz, 2 feijão e 1kg de carne" -> items with an optional leading quantity. */
+export function splitItems(text: string): ListItemDraft[] {
+  return text
+    .split(/[,;\n]|\s+e\s+/i)
+    .map((part) => part.trim().replace(/^[-•*·]\s*/, "").replace(/[.!]+$/, "").trim())
+    .filter(Boolean)
+    .slice(0, MAX_ITEMS)
+    .map((part) => {
+      const q = /^(\d+(?:[.,]\d+)?\s*(?:kg|g|gr|l|lt|ml|un|und|cx|pct|pcts|dz|x)?)\s+(?:de\s+)?(.+)$/i.exec(part);
+      const name = (q ? q[2] : part).slice(0, 120);
+      return { name: capitalize(name), quantity: q ? q[1].replace(/\s+/g, "").slice(0, 40) : null };
+    });
+}
+
+function parseListCommand(original: string): Intent | null {
+  const text = fold(original);
+
+  if (/^\/?(?:minhas |nossas |as |ver )?listas?(?: de compras?)?$/.test(text)) return { kind: "lists" };
+
+  const create = /^\/?(?:nova|criar|crie|cria|adicionar|adiciona|adicione|add)(?: uma)? lista\b\s*/.exec(text);
+  if (create) {
+    let rest = original.slice(create[0].length);
+    let items: ListItemDraft[] = [];
+    const colon = rest.indexOf(":");
+    if (colon >= 0) {
+      items = splitItems(rest.slice(colon + 1));
+      rest = rest.slice(0, colon);
+    }
+    let folded = fold(rest);
+    let space: "meu" | "nosso" | null = null;
+    // Only at either end, so "presentes da minha mãe" keeps its name.
+    const SPACE_WORDS = "so minha|so pra mim|so para mim|minha|pessoal|nossa|do casal|compartilhada";
+    const spaceWord = new RegExp(`^(?:${SPACE_WORDS})\\b\\s*|\\s*\\b(?:${SPACE_WORDS})$`).exec(folded);
+    if (spaceWord) {
+      space = /nossa|casal|compartilhada/.test(spaceWord[0]) ? "nosso" : "meu";
+      rest = (rest.slice(0, spaceWord.index) + rest.slice(spaceWord.index + spaceWord[0].length)).replace(/\s+/g, " ").trim();
+      folded = fold(rest);
+    }
+    const lead = /^(?:de|do|da|para|pra|pro|chamada)\s+/.exec(folded);
+    const name = (lead ? rest.slice(lead[0].length) : rest).trim().replace(/[.!]+$/, "").slice(0, 80);
+    if (!name) return { kind: "unknown" };
+    return { kind: "new_list", name: capitalize(name), listKind: MARKET.test(fold(name)) ? "market" : "diverse", space, items };
+  }
+
+  const verb = /^\/?(?:adicionar|adiciona|adicione|add|colocar|coloca|coloque|incluir|inclui|inclua|bota|botar|poe)\s+/.exec(text);
+  if (verb) {
+    const target = /\s+(?:na|a|em|para a|pra)\s+lista\s+(?:(?:de|do|da)\s+)?/.exec(text.slice(verb[0].length));
+    if (target) {
+      const at = verb[0].length + target.index;
+      const items = splitItems(original.slice(verb[0].length, at));
+      const list = original.slice(at + target[0].length).trim();
+      if (items.length && list) return { kind: "add_items", list, items };
+    }
+  }
+
+  const named = /^\/?lista\s+(?:(?:de|do|da)\s+)?/.exec(text);
+  if (named) {
+    const rest = original.slice(named[0].length);
+    const colon = rest.indexOf(":");
+    const list = (colon >= 0 ? rest.slice(0, colon) : rest).trim();
+    if (!list) return { kind: "lists" };
+    if (colon >= 0) {
+      const items = splitItems(rest.slice(colon + 1));
+      if (items.length) return { kind: "add_items", list, items };
+    }
+    return /^compras?$/.test(fold(list)) ? { kind: "lists" } : { kind: "lists", name: list };
+  }
+  return null;
+}
+
 /** Deterministic parse of a WhatsApp message. Ambiguous messages with a number go to the AI fallback. */
 export function parseMessage(raw: string, today: string): Intent {
   const original = raw.trim();
@@ -91,9 +181,13 @@ export function parseMessage(raw: string, today: string): Intent {
   if (!text) return { kind: "unknown" };
 
   if (["ajuda", "menu", "oi", "ola", "/ajuda", "help", "comandos", "?"].includes(text)) return { kind: "help" };
+  if (/^\/?(?:o |meu )?(?:site|link|link do (?:site|app)|endereco|web|app|aplicativo|baixar (?:o )?app|apk)$/.test(text)) return { kind: "site" };
 
   const link = /^vincular\s+([a-z0-9-]{6,16})$/i.exec(original.trim());
   if (link) return { kind: "link", code: link[1].toUpperCase().replace(/-/g, "") };
+
+  const list = parseListCommand(original.replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n"));
+  if (list) return list;
 
   for (const q of QUERIES) {
     const word = q.words.find((w) => text === w || text === `/${w}` || text.startsWith(`${w} `) || text.startsWith(`meu ${w}`) || text.startsWith(`meus ${w}`) || text.startsWith(`minha ${w}`) || text.startsWith(`minhas ${w}`));

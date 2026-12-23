@@ -22,6 +22,8 @@ export const CardIcon = make(<><Rect x="3" y="5" width="18" height="14" rx="2.5"
 export const RepeatIcon = make(<><Path d="M17 3l3 3-3 3" /><Path d="M4 12v-2a4 4 0 0 1 4-4h12" /><Path d="M7 21l-3-3 3-3" /><Path d="M20 12v2a4 4 0 0 1-4 4H4" /></>);
 export const SlidersIcon = make(<><Path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><Circle cx="16" cy="7" r="2" /><Circle cx="10" cy="17" r="2" /></>);
 export const PlusIcon = make(<Path d="M12 5v14M5 12h14" />);
+export const BagIcon = make(<><Path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z" /><Path d="M9 10V7a3 3 0 0 1 6 0v3" /></>);
+export const ListIcon = make(<><Path d="M9 6h11M9 12h11M9 18h11" /><Circle cx="4.5" cy="6" r="1" /><Circle cx="4.5" cy="12" r="1" /><Circle cx="4.5" cy="18" r="1" /></>);
 export const TrendIcon = make(<><Path d="M3 17l6-6 4 4 8-8" /><Path d="M15 7h6v6" /></>);
 export const TargetIcon = make(<><Circle cx="12" cy="12" r="8" /><Circle cx="12" cy="12" r="3.5" /></>);
 export const LinkIcon = make(<><Path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><Path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>);
