@@ -16,8 +16,16 @@ export type QueryKind = "summary" | "upcoming" | "balance" | "subscriptions" | "
 
 export type ListItemDraft = { name: string; quantity: string | null };
 
+export type GuestDraft = { name: string; people: number };
+export type PlanFilter = "trip" | "event" | "party";
+
 export type Intent =
   | { kind: "help" }
+  | { kind: "plans"; name?: string; filter?: PlanFilter }
+  | { kind: "plan_items"; plan: string | null; items: string[] }
+  | { kind: "plan_done"; plan: string | null; item: string }
+  | { kind: "plan_guests"; plan: string | null; guests: GuestDraft[] }
+  | { kind: "guest_answer"; guest: string; answer: "yes" | "no" }
   | { kind: "site" }
   | { kind: "lists"; name?: string }
   | { kind: "new_list"; name: string; listKind: "market" | "diverse"; space: "meu" | "nosso" | null; items: ListItemDraft[] }
@@ -174,6 +182,88 @@ function parseListCommand(original: string): Intent | null {
   return null;
 }
 
+// ---------- Planejamentos ----------
+
+const PLAN_WORD = String.raw`(?:plano|planejamento|viagem|festa|evento)`;
+const KIND_WORDS: Record<string, PlanFilter> = { viagens: "trip", viagem: "trip", festas: "party", festa: "party", eventos: "event", evento: "event" };
+
+/** "tia lu 3", "Beto (2)", "Família Souza +4": a guest row that may stand for several people. */
+export function splitGuests(text: string): GuestDraft[] {
+  return text
+    .split(/[,;\n]|\s+e\s+(?=[\p{L}])/iu)
+    .map((part) => part.trim().replace(/^[-•*·]\s*/, "").replace(/[.!]+$/, "").trim())
+    .filter(Boolean)
+    .slice(0, MAX_ITEMS)
+    .flatMap((part) => {
+      const n = /^(.*?)\s*(?:\(\s*\+?(\d{1,2})\s*\)|\+\s*(\d{1,2})|\s(\d{1,2})(?:\s*pessoas?)?)$/i.exec(part);
+      const name = (n ? n[1] : part).trim().slice(0, 80);
+      // "+3" is the guest and three more; "(3)" or "3 pessoas" is the whole row.
+      const people = n ? (n[3] ? Number(n[3]) + 1 : Number(n[2] ?? n[4])) : 1;
+      return name && people >= 1 && people <= 50 ? [{ name: capitalize(name), people }] : [];
+    });
+}
+
+/** Splits "<what> no plano <name>" into the two parts; the plan is null when it is not said. */
+function planTarget(original: string, text: string): { before: string; plan: string | null } {
+  const at = new RegExp(String.raw`\s+(?:n[oa]|para (?:o|a)|pr[oa]|do|da|em)\s+${PLAN_WORD}\s+(?:(?:de|do|da)\s+)?`).exec(text);
+  if (!at) return { before: original.trim(), plan: null };
+  return { before: original.slice(0, at.index).trim(), plan: original.slice(at.index + at[0].length).trim() || null };
+}
+
+function parsePlanCommand(original: string): Intent | null {
+  const text = fold(original);
+
+  const all = /^\/?(?:meus |nossos |os |ver )?(?:planos|planejamentos)$/.exec(text);
+  if (all) return { kind: "plans" };
+  const kinds = /^\/?(?:minhas |nossas |as |os |meus |nossos |proximas |proximos )?(viagens|festas|eventos|viagem|festa|evento)$/.exec(text);
+  if (kinds) return { kind: "plans", filter: KIND_WORDS[kinds[1]] };
+
+  const add = /^\/?(?:adicionar|adiciona|adicione|add|colocar|coloca|coloque|incluir|inclui|inclua|bota|botar|poe)\s+/.exec(text);
+  if (add) {
+    const { before, plan } = planTarget(original.slice(add[0].length), text.slice(add[0].length));
+    if (plan) {
+      const items = splitItems(before).map((i) => (i.quantity ? `${i.quantity} ${i.name}` : i.name));
+      if (items.length) return { kind: "plan_items", plan, items };
+    }
+  }
+
+  const done = /^\/?(?:feito|feita|fiz|ja fiz|pronto|pronta|ok|marcar|marca|marque|concluir|conclui|conclua|resolvido|resolvida)\s+/.exec(text);
+  if (done) {
+    const rest = original.slice(done[0].length).replace(/\s+como\s+(?:feit[oa]|pront[oa]|conclu[ií]d[oa])\s*$/i, "");
+    const { before, plan } = planTarget(rest, fold(rest));
+    const item = before.replace(/^(?:o|a)\s+/i, "").replace(/[.!]+$/, "").trim();
+    if (item && (plan || /^(?:feit[oa]|fiz|ja fiz|marcar|marca|marque|concluir|conclui|conclua)\s/.test(text))) return { kind: "plan_done", plan, item: item.slice(0, 100) };
+  }
+
+  const invite = /^\/?(?:convidar|convida|convide|convidados?|adicionar convidados?|add convidados?)\s*:?\s+/.exec(text);
+  if (invite) {
+    const { before, plan } = planTarget(original.slice(invite[0].length), text.slice(invite[0].length));
+    const guests = splitGuests(before);
+    if (guests.length) return { kind: "plan_guests", plan, guests };
+  }
+
+  const answer = /^(.{2,80}?)\s+(confirmou|confirmado|confirmada|vem|vai|vai sim|vem sim|nao vem|nao vai|nao pode|recusou|desmarcou)[.!]*$/.exec(text);
+  // Only names: "ela vem" or "o salário vem dia 5" are not answers of a guest.
+  if (answer && !/\d/.test(answer[1]) && !/^(?:quem|ele|ela|eles|elas|isso|tudo|ninguem|alguem|o|a)$/.test(answer[1])) {
+    return { kind: "guest_answer", guest: original.slice(0, answer[1].length).trim(), answer: /nao|recusou|desmarcou/.test(answer[2]) ? "no" : "yes" };
+  }
+
+  const named = new RegExp(String.raw`^\/?(?:${PLAN_WORD}|planejamento)\s+(?:(?:de|do|da)\s+)?`).exec(text);
+  if (named) {
+    const rest = original.slice(named[0].length);
+    const colon = rest.indexOf(":");
+    const plan = (colon >= 0 ? rest.slice(0, colon) : rest).trim();
+    if (!plan) return null;
+    if (colon >= 0) {
+      const items = splitItems(rest.slice(colon + 1)).map((i) => (i.quantity ? `${i.quantity} ${i.name}` : i.name));
+      if (items.length) return { kind: "plan_items", plan, items };
+    }
+    // "viagem salvador" is the plan; "festa" alone is the list of parties.
+    return { kind: "plans", name: plan };
+  }
+  return null;
+}
+
 /** Deterministic parse of a WhatsApp message. Ambiguous messages with a number go to the AI fallback. */
 export function parseMessage(raw: string, today: string): Intent {
   const original = raw.trim();
@@ -185,6 +275,9 @@ export function parseMessage(raw: string, today: string): Intent {
 
   const link = /^vincular\s+([a-z0-9-]{6,16})$/i.exec(original.trim());
   if (link) return { kind: "link", code: link[1].toUpperCase().replace(/-/g, "") };
+
+  const plan = parsePlanCommand(original.replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n"));
+  if (plan) return plan;
 
   const list = parseListCommand(original.replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n"));
   if (list) return list;

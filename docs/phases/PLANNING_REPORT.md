@@ -46,7 +46,7 @@ Migration `202612230001_plannings.sql`: nine tables (`plannings` and its days, s
 ## Limits
 
 - The map of a day is a drawing of the order of the stops, not a real map. The addresses open in Google Maps.
-- No reminders by notification or WhatsApp yet, and the bot does not know about plannings.
+- No reminders by notification yet.
 - A planning is shared as an image; there is no public link.
 - Not in the Android app: the "Planos" tab appears only on the web.
 
@@ -54,3 +54,18 @@ Migration `202612230001_plannings.sql`: nine tables (`plannings` and its days, s
 
 1. `npx supabase db push`, to apply the migration (it also creates the bucket).
 2. Rebuild `app`.
+
+## WhatsApp (2026-12-24)
+
+The bot reads plannings and changes the simple things; every change waits for "sim", like the rest of the bot (`lib/application/whatsapp-plans.ts`).
+
+| Message | What it does |
+| --- | --- |
+| `planos`, `viagens`, `festas`, `eventos` | Plannings in progress, Nosso and Meu apart, with dates, countdown, checklist and money, plus what is due this week. |
+| `plano salvador` | One planning: committed, paid, free in the budget, this week, the open checklist, guests and schedule. |
+| `plano salvador: protetor, 2 toalhas` or `adicionar protetor no plano salvador` | Adds to the checklist (group "Outros"). |
+| `feito protetor` or `feito hotel no plano salvador` | Ticks an item off. Two items with that name: it asks which. |
+| `convidar Beto (2), Carla +1 no plano aniversário` | Adds guests; "(2)" is the whole row, "+1" the guest and one more. Without a name, the only party or event. |
+| `Tia Lu confirmou`, `Beto não vem` | Records the answer of a guest already on a list. Nobody with that name: the message is not taken as an answer. |
+
+The same rule as the web: a Meu planning exists only for its owner, so the partner can neither read nor change it through the bot. Instalments are still paid in the app, where who paid is recorded.

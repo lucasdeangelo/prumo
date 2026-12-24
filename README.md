@@ -72,6 +72,8 @@ No app, **Ajustes → WhatsApp → Vincular** gera um código; envie `vincular C
 - `gastei 45,90 no mercado` · `recebi 3500 salário` · `paguei 120 luz ontem` · `gastei 30 uber #transporte`
 - `paguei aluguel` quita uma conta futura pelo nome
 - `resumo` · `saldo` · `contas` · `assinaturas` · `últimas` · `ajuda`
+- `listas` · `lista mercado` · `nova lista feira` · `adicionar arroz na lista mercado`
+- `planos` · `plano salvador` · `plano salvador: protetor, toalha` · `feito protetor` · `convidar Ana, Beto 2 no plano aniversário` · `Ana confirmou` ([detalhes](docs/phases/PLANNING_REPORT.md#whatsapp-2026-12-24))
 
 Toda gravação pede confirmação (*sim*/*nao*). O bot só transporta mensagens: a interpretação, validação, tag e gravação acontecem no app, por uma API interna assinada (HMAC + timestamp). A resposta do modelo local é tratada como não confiável e validada de novo.
 

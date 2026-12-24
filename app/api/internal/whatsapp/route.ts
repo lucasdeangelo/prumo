@@ -26,6 +26,10 @@ const actionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("pay_bill"), billId: z.uuid() }),
   z.object({ kind: z.literal("create_list"), space: z.enum(["meu", "nosso"]), listKind: z.enum(["market", "diverse"]), name: z.string().trim().min(1).max(80), items: itemsSchema }),
   z.object({ kind: z.literal("add_items"), listId: z.uuid(), items: itemsSchema.min(1) }),
+  z.object({ kind: z.literal("plan_items"), planningId: z.uuid(), items: z.array(z.string().trim().min(1).max(100)).min(1).max(30) }),
+  z.object({ kind: z.literal("plan_done"), itemId: z.uuid() }),
+  z.object({ kind: z.literal("plan_guests"), planningId: z.uuid(), guests: z.array(z.object({ name: z.string().trim().min(1).max(80), people: z.number().int().min(1).max(50) })).min(1).max(30) }),
+  z.object({ kind: z.literal("guest_answer"), guestId: z.uuid(), status: z.enum(["yes", "no"]) }),
 ]);
 
 const bodySchema = z.discriminatedUnion("op", [

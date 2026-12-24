@@ -129,3 +129,44 @@ describe("investments and goals on WhatsApp", () => {
     expect(parseMessage("gastei 30 investimento curso", today).kind).toBe("transaction");
   });
 });
+
+describe("Planning commands", () => {
+  it("lists plannings, by kind or one by name", () => {
+    expect(parseMessage("planos", today)).toEqual({ kind: "plans" });
+    expect(parseMessage("Meus planejamentos", today)).toEqual({ kind: "plans" });
+    expect(parseMessage("viagens", today)).toEqual({ kind: "plans", filter: "trip" });
+    expect(parseMessage("festa", today)).toEqual({ kind: "plans", filter: "party" });
+    expect(parseMessage("plano Salvador", today)).toEqual({ kind: "plans", name: "Salvador" });
+    expect(parseMessage("festa surpresa do Rafa", today)).toEqual({ kind: "plans", name: "surpresa do Rafa" });
+    // Goals and lists keep their words.
+    expect(parseMessage("meta viagem", today)).toEqual({ kind: "query", query: "goals", arg: "viagem" });
+    expect(parseMessage("adicionar arroz na lista mercado", today)).toMatchObject({ kind: "add_items", list: "mercado" });
+  });
+
+  it("adds to the checklist", () => {
+    expect(parseMessage("plano salvador: protetor, 2 toalhas e chinelo", today)).toEqual({ kind: "plan_items", plan: "salvador", items: ["Protetor", "2 Toalhas", "Chinelo"] });
+    expect(parseMessage("adicionar protetor e toalha no plano Salvador", today)).toEqual({ kind: "plan_items", plan: "Salvador", items: ["Protetor", "Toalha"] });
+  });
+
+  it("ticks an item off", () => {
+    expect(parseMessage("feito protetor", today)).toEqual({ kind: "plan_done", plan: null, item: "protetor" });
+    expect(parseMessage("fiz a reserva do hotel na viagem salvador", today)).toEqual({ kind: "plan_done", plan: "salvador", item: "reserva do hotel" });
+    expect(parseMessage("marcar passagens como feito", today)).toEqual({ kind: "plan_done", plan: null, item: "passagens" });
+    // "ok" and "pronto" alone are answers, not items.
+    expect(parseMessage("ok", today)).toEqual({ kind: "unknown" });
+    expect(parseMessage("pronto", today)).toEqual({ kind: "unknown" });
+  });
+
+  it("invites and records answers", () => {
+    expect(parseMessage("convidar tia lu +3, Beto (2) e Ana no plano festa", today)).toEqual({
+      kind: "plan_guests",
+      plan: "festa",
+      guests: [{ name: "Tia lu", people: 4 }, { name: "Beto", people: 2 }, { name: "Ana", people: 1 }],
+    });
+    expect(parseMessage("convidados: Carla 4 pessoas, João", today)).toEqual({ kind: "plan_guests", plan: null, guests: [{ name: "Carla", people: 4 }, { name: "João", people: 1 }] });
+    expect(parseMessage("Tia Lu confirmou", today)).toEqual({ kind: "guest_answer", guest: "Tia Lu", answer: "yes" });
+    expect(parseMessage("Beto não vem", today)).toEqual({ kind: "guest_answer", guest: "Beto", answer: "no" });
+    expect(parseMessage("ela vem", today)).toEqual({ kind: "unknown" });
+    expect(parseMessage("o salário vem dia 5", today)).not.toMatchObject({ kind: "guest_answer" });
+  });
+});

@@ -1,3 +1,17 @@
+/** Best match by name: the same name, or every word typed in it ("cdb nubank" → "CDB Nubank 110% CDI"). */
+export function byName<T extends { name: string }>(items: T[], wanted: string): T | null {
+  return matchesByName(items, wanted)[0] ?? null;
+}
+
+/** Every match by name, the exact one first. */
+export function matchesByName<T extends { name: string }>(items: T[], wanted: string): T[] {
+  const target = normalizeText(wanted);
+  const words = target.split(" ").filter(Boolean);
+  if (!words.length) return [];
+  const exact = items.filter((i) => normalizeText(i.name) === target);
+  return [...exact, ...items.filter((i) => !exact.includes(i) && words.every((w) => normalizeText(i.name).includes(w)))];
+}
+
 export function normalizeText(value: string): string {
   return value
     .normalize("NFD")

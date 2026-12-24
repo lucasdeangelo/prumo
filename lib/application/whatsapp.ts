@@ -6,7 +6,7 @@ import { resolveTagHint } from "@/lib/domain/categorize";
 import { addDays, formatDayShort, formatMonthLong, monthBounds, monthOf, todayIn } from "@/lib/domain/dates";
 import { buildForecast, forecastTotals } from "@/lib/domain/forecast";
 import { formatBRL } from "@/lib/domain/money";
-import { normalizeText } from "@/lib/domain/normalize";
+import { byName, normalizeText } from "@/lib/domain/normalize";
 import { monthlyEquivalentCents } from "@/lib/domain/recurrence";
 import { summarizeMonth } from "@/lib/domain/summary";
 import { estimateAtMaturity, ratesFromSnapshot, termsFromRow } from "@/lib/domain/fixed-income";
@@ -28,6 +28,7 @@ import { loadInvestments, loadSnapshots, toPortfolioItem, type InvestmentRow } f
 import { ratesSnapshot } from "./market-rates";
 import { addItem, createList, getList, loadLists, purchaseCtx, type ShoppingList, type Space } from "./purchases";
 import { categorizeFor, createTransaction } from "./transactions";
+import { answerPlan, answerPlans, executePlan, proposeAnswer, proposeDone, proposeGuests, proposePlanItems, type PlanAction } from "./whatsapp-plans";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const CODE_TTL_MS = 15 * 60 * 1000;
@@ -116,13 +117,19 @@ export const HELP_TEXT = [
   "🛒 *listas* · *lista mercado* — mostra as listas e os itens",
   "🆕 *nova lista feira* · *nova lista presentes: caneca, livro*",
   "➕ *adicionar arroz, 2 leite na lista mercado*",
+  "",
+  "🗓️ *planos* · *viagens* · *festas* · *plano salvador* — mostra os planejamentos",
+  "☐ *plano salvador: protetor, toalha* — põe no checklist",
+  "✅ *feito protetor* · *feito hotel no plano salvador*",
+  "🎉 *convidar Ana, Beto 2 no plano aniversário* · *Ana confirmou* · *Beto não vem*",
 ].join("\n");
 
 export type ProposedAction =
   | { kind: "transaction"; draft: TransactionDraft; tagId: string | null }
   | { kind: "pay_bill"; billId: string }
   | { kind: "create_list"; space: Space; listKind: "market" | "diverse"; name: string; items: ListItemDraft[] }
-  | { kind: "add_items"; listId: string; items: ListItemDraft[] };
+  | { kind: "add_items"; listId: string; items: ListItemDraft[] }
+  | PlanAction;
 
 export type InterpretResult =
   | { kind: "reply"; text: string }
@@ -170,6 +177,16 @@ export async function interpret(userId: string, text: string, aiOutput?: unknown
     }
     case "link":
       return { kind: "reply", text: "ℹ️ Este WhatsApp já está vinculado." };
+    case "plans":
+      return { kind: "reply", text: intent.name ? await answerPlan(userId, intent.name) : await answerPlans(userId, intent.filter) };
+    case "plan_items":
+      return intent.plan ? proposePlanItems(userId, intent.plan, intent.items) : { kind: "reply", text: "Em qual planejamento? Ex.: *plano salvador: protetor, toalha*" };
+    case "plan_done":
+      return proposeDone(userId, intent.item, intent.plan);
+    case "plan_guests":
+      return proposeGuests(userId, intent.plan, intent.guests);
+    case "guest_answer":
+      return (await proposeAnswer(userId, intent.guest, intent.answer)) ?? { kind: "reply", text: "❓ Não entendi. Envie *ajuda* para ver os comandos." };
     case "lists":
       return { kind: "reply", text: intent.name ? await answerList(userId, intent.name) : await answerLists(userId) };
     case "new_list":
@@ -213,6 +230,7 @@ async function findBillByName(userId: string, text: string) {
 /** Performs a confirmed proposal. The WhatsApp message id makes retries idempotent. */
 export async function execute(userId: string, action: ProposedAction, messageId: string): Promise<string> {
   if (action.kind === "create_list" || action.kind === "add_items") return executeList(userId, action);
+  if (action.kind === "plan_items" || action.kind === "plan_done" || action.kind === "plan_guests" || action.kind === "guest_answer") return executePlan(userId, action);
   if (action.kind === "pay_bill") {
     const result = await markBillPaid(userId, action.billId, null, "whatsapp");
     return result.already_paid ? "ℹ️ Essa conta já estava paga." : "✅ Conta marcada como paga.";
@@ -290,11 +308,6 @@ const pct = (ratio: number | null) => (ratio === null ? "" : ` (${ratio >= 0 ? "
 const signed = (cents: number) => `${cents >= 0 ? "+" : "−"}${formatBRL(Math.abs(cents))}`;
 const dateBR = (iso: string) => iso.split("-").reverse().join("/");
 
-/** Best match by name: every word typed appears in the name ("cdb nubank" → "CDB Nubank 110% CDI"). */
-function byName<T extends { name: string }>(items: T[], wanted: string): T | null {
-  const words = normalizeText(wanted).split(" ").filter(Boolean);
-  return items.find((i) => normalizeText(i.name) === normalizeText(wanted)) ?? items.find((i) => words.every((w) => normalizeText(i.name).includes(w))) ?? null;
-}
 
 /**
  * "investimentos": the person's own assets (Meu and the ones in Nosso) and the couple's Nosso.
