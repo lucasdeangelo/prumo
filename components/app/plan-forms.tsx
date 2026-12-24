@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import {
   contributeAction,
@@ -11,6 +11,7 @@ import {
   requestApprovalAction,
   type PlanState,
 } from "@/app/(app)/couple/plan-actions";
+import { SaveForm, useSave } from "@/components/app/save-form";
 import { Field, FormMessage, Input, Select, SubmitButton } from "@/components/ui/form";
 import { Money } from "@/components/app/money";
 import { centsToInput, parseBRL } from "@/lib/domain/money";
@@ -19,11 +20,11 @@ import { cn } from "@/lib/utils";
 // ---------- Budget setup ----------
 
 export function BudgetSetupForm({ initial, partnerName }: { initial: Array<{ category: string; amountCents: number; averageCents: number }>; partnerName: string }) {
-  const [state, action] = useActionState<PlanState, FormData>(proposeBudgetAction, undefined);
+  const [state, action] = useSave<PlanState>(proposeBudgetAction);
   const [rows, setRows] = useState(initial.length ? initial.map((r) => ({ ...r, value: centsToInput(r.amountCents) })) : [{ category: "", amountCents: 0, averageCents: 0, value: "" }]);
   const total = rows.reduce((s, r) => s + (parseBRL(r.value) ?? 0), 0);
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <ul className="grid gap-3">
         {rows.map((row, i) => (
           <li key={i} className="grid gap-1.5 rounded-2xl border border-border bg-card p-4">
@@ -43,34 +44,34 @@ export function BudgetSetupForm({ initial, partnerName }: { initial: Array<{ cat
         <span className="tabular text-lg font-medium"><Money cents={total} /></span>
       </div>
       <FormMessage state={state} />
-      <SubmitButton className="w-full">Enviar para {partnerName} revisar</SubmitButton>
+      <SubmitButton goes="inner" className="w-full">Enviar para {partnerName} revisar</SubmitButton>
       <p className="text-center text-[13px] text-muted-foreground">O orçamento começa quando os dois confirmarem.</p>
-    </form>
+    </SaveForm>
   );
 }
 
 // ---------- Combinados ----------
 
 export function ThresholdForm({ currentText, partnerName }: { currentText: string; partnerName: string }) {
-  const [state, action] = useActionState<PlanState, FormData>(proposeThresholdAction, undefined);
+  const [state, action] = useSave<PlanState>(proposeThresholdAction);
   return (
-    <form action={action} className="grid gap-3">
+    <SaveForm state={state} action={action} className="grid gap-3">
       <Field label="Conversar antes de compras do Nosso acima de" hint={`Os dois confirmam. Deixe vazio para não ter limite. ${partnerName} recebe a proposta.`}>
         <Input name="amount" inputMode="decimal" defaultValue={currentText} placeholder="500,00" />
       </Field>
       <FormMessage state={state} />
       <SubmitButton variant="secondary">Mudar o valor</SubmitButton>
-    </form>
+    </SaveForm>
   );
 }
 
 export function ApprovalRequestForm({ categories }: { categories: string[] }) {
-  const [state, action] = useActionState<PlanState, FormData>(requestApprovalAction, undefined);
+  const [state, action] = useSave<PlanState>(requestApprovalAction);
   const [amount, setAmount] = useState("");
   const [installments, setInstallments] = useState(1);
   const cents = parseBRL(amount) ?? 0;
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <Field label="O que é"><Input name="title" required maxLength={80} placeholder="Sofá novo" /></Field>
       <Field label="Loja (opcional)"><Input name="merchant" maxLength={60} placeholder="Tok&Stok" /></Field>
       <div className="grid grid-cols-2 gap-3">
@@ -90,16 +91,16 @@ export function ApprovalRequestForm({ categories }: { categories: string[] }) {
       </Field>
       <Field label="Por que (opcional)"><textarea name="note" maxLength={280} rows={3} className="w-full rounded-[10px] border border-border bg-card px-3.5 py-3 text-base" placeholder="Achei esse no showroom, cabe na sala…" /></Field>
       <FormMessage state={state} />
-      <SubmitButton className="w-full">Enviar para combinar</SubmitButton>
+      <SubmitButton goes="inner" className="w-full">Enviar para combinar</SubmitButton>
       <p className="text-center text-[13px] text-muted-foreground">Nada é bloqueado no banco. É só uma conversa antes.</p>
-    </form>
+    </SaveForm>
   );
 }
 
 // ---------- Goals ----------
 
 export function GoalForm({ meName, partnerName: partnerOfCouple, incomeShare, defaultScope = "ours" }: { meName: string; partnerName: string | null; incomeShare: number | null; defaultScope?: "mine" | "ours" }) {
-  const [state, action] = useActionState<PlanState, FormData>(createGoalAction, undefined);
+  const [state, action] = useSave<PlanState>(createGoalAction);
   const [scope, setScope] = useState<"mine" | "ours">(defaultScope);
   // A personal goal is only the person's: no split, no invite.
   const partnerName = scope === "ours" ? partnerOfCouple : null;
@@ -114,7 +115,7 @@ export function GoalForm({ meName, partnerName: partnerOfCouple, incomeShare, de
   const mineShare = Number(mine) / 100;
 
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <input type="hidden" name="scope" value={scope} />
       {partnerOfCouple ? (
         <fieldset className="grid gap-2">
@@ -173,9 +174,9 @@ export function GoalForm({ meName, partnerName: partnerOfCouple, incomeShare, de
         </div>
       ) : null}
       <FormMessage state={state} />
-      <SubmitButton className="w-full">{partnerName ? `Criar e convidar ${partnerName}` : "Criar meta"}</SubmitButton>
+      <SubmitButton goes="inner" className="w-full">{partnerName ? `Criar e convidar ${partnerName}` : "Criar meta"}</SubmitButton>
       {partnerName ? <p className="text-center text-[13px] text-muted-foreground">{partnerName} confirma a parte dele antes de a meta começar.</p> : null}
-    </form>
+    </SaveForm>
   );
 }
 
@@ -186,26 +187,26 @@ function monthsUntil(month: string): number {
 }
 
 export function ContributeForm({ goalId, suggestion }: { goalId: string; suggestion: string }) {
-  const [state, action] = useActionState<PlanState, FormData>(contributeAction, undefined);
+  const [state, action] = useSave<PlanState>(contributeAction);
   return (
-    <form action={action} className="grid gap-3">
+    <SaveForm state={state} action={action} className="grid gap-3">
       <input type="hidden" name="id" value={goalId} />
       <Field label="Quanto você guardou"><Input name="amount" inputMode="decimal" defaultValue={suggestion} required /></Field>
       <FormMessage state={state} />
       <SubmitButton className="w-full">Guardar para esta meta</SubmitButton>
       <p className="text-center text-[13px] text-muted-foreground">Registre aqui o que você separou no banco. O Prumo não move dinheiro.</p>
-    </form>
+    </SaveForm>
   );
 }
 
 // ---------- Free money ----------
 
 export function FreeMoneyForm({ meName, partnerName, mineText, theirsText, waiting }: { meName: string; partnerName: string; mineText: string; theirsText: string; waiting: boolean }) {
-  const [state, action] = useActionState<PlanState, FormData>(proposeFreeMoneyAction, undefined);
+  const [state, action] = useSave<PlanState>(proposeFreeMoneyAction);
   const [same, setSame] = useState(mineText === theirsText);
   const [mine, setMine] = useState(mineText);
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <div className={cn("grid gap-3", same ? "" : "grid-cols-2")}>
         <Field label={same ? "Por mês, para cada um" : `${meName} · por mês`}><Input name="mine" inputMode="decimal" value={mine} onChange={(e) => setMine(e.target.value)} required /></Field>
         {!same ? <Field label={`${partnerName} · por mês`}><Input name="theirs" inputMode="decimal" defaultValue={theirsText} required /></Field> : null}
@@ -216,6 +217,6 @@ export function FreeMoneyForm({ meName, partnerName, mineText, theirsText, waiti
       </label>
       <FormMessage state={state} />
       <SubmitButton className="w-full">{waiting ? "Enviar nova proposta" : `Enviar proposta para ${partnerName}`}</SubmitButton>
-    </form>
+    </SaveForm>
   );
 }

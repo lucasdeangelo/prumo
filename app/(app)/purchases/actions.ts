@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -25,8 +24,10 @@ import {
   unlinkCharge,
   updateLink,
   updatePlan,
+  type Ctx,
 } from "@/lib/application/purchases";
 import { DomainError } from "@/lib/application/transactions";
+import { changed } from "@/lib/changed";
 import { parseBRL } from "@/lib/domain/money";
 import { cleanProductUrl } from "@/lib/domain/purchases";
 import { currentSpace } from "@/lib/space";
@@ -68,9 +69,15 @@ async function ctxFor(wanted?: "meu" | "nosso") {
   return purchaseCtx(user.id, wanted ?? (await currentSpace()));
 }
 
-function done(path: string) {
-  revalidatePath("/purchases", "layout");
-  revalidatePath(path);
+/** One-tap actions. A row that is already gone just disappears on the refresh. */
+async function tap(formData: FormData, run: (ctx: Ctx) => Promise<unknown>) {
+  const ctx = await ctxFor();
+  try {
+    await run(ctx);
+  } catch (error) {
+    if (!(error instanceof DomainError)) throw error;
+  }
+  changed(formData);
 }
 
 // ---------- Plans ----------
@@ -128,7 +135,7 @@ export async function createPlanAction(_: FormState, formData: FormData): Promis
   } catch (error) {
     return { error: friendly(error) };
   }
-  done("/purchases");
+  changed();
   redirect(`/purchases/${id}`);
 }
 
@@ -153,7 +160,7 @@ export async function updatePlanAction(_: FormState, formData: FormData): Promis
   } catch (error) {
     return { error: friendly(error) };
   }
-  done(`/purchases/${p.id}`);
+  changed();
   redirect(`/purchases/${p.id}`);
 }
 
@@ -161,15 +168,14 @@ export async function planStatusAction(formData: FormData) {
   const parsed = z.object({ id: z.uuid(), status: z.enum(["active", "bought", "archived"]) }).safeParse(fields(formData));
   if (!parsed.success) return;
   await setPlanStatus(await ctxFor(), parsed.data.id, parsed.data.status);
-  done(`/purchases/${parsed.data.id}`);
+  changed();
   if (parsed.data.status !== "active") redirect("/purchases");
 }
 
 export async function chooseLinkAction(formData: FormData) {
   const parsed = z.object({ planId: z.uuid(), linkId: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.uuid().nullable()) }).safeParse(fields(formData));
   if (!parsed.success) return;
-  await chooseLink(await ctxFor(), parsed.data.planId, parsed.data.linkId);
-  done(`/purchases/${parsed.data.planId}`);
+  await tap(formData, (ctx) => chooseLink(ctx, parsed.data.planId, parsed.data.linkId));
 }
 
 export async function addSavingAction(_: FormState, formData: FormData): Promise<FormState> {
@@ -180,7 +186,7 @@ export async function addSavingAction(_: FormState, formData: FormData): Promise
   } catch (error) {
     return { error: friendly(error) };
   }
-  done(`/purchases/${parsed.data.planId}`);
+  changed();
   return { ok: parsed.data.direction === "out" ? "Valor retirado." : "Guardado." };
 }
 
@@ -220,7 +226,7 @@ export async function saveLinkAction(_: FormState, formData: FormData): Promise<
   } catch (error) {
     return { error: friendly(error) };
   }
-  done(`/purchases/${p.planId}`);
+  changed();
   redirect(`/purchases/${p.planId}`);
 }
 
@@ -233,7 +239,7 @@ export async function updateLinkAction(_: FormState, formData: FormData): Promis
   } catch (error) {
     return { error: friendly(error) };
   }
-  done(`/purchases/${planId}`);
+  changed();
   redirect(`/purchases/${planId}`);
 }
 
@@ -241,7 +247,7 @@ export async function removeLinkAction(formData: FormData) {
   const id = z.uuid().safeParse(formData.get("id"));
   if (!id.success) return;
   const planId = await removeLink(await ctxFor(), id.data);
-  done(`/purchases/${planId}`);
+  changed();
   redirect(`/purchases/${planId}`);
 }
 
@@ -250,15 +256,13 @@ export async function removeLinkAction(formData: FormData) {
 export async function linkChargeAction(formData: FormData) {
   const parsed = z.object({ planId: z.uuid(), transactionId: z.uuid() }).safeParse(fields(formData));
   if (!parsed.success) return;
-  await linkCharge(await ctxFor(), parsed.data.planId, parsed.data.transactionId);
-  done(`/purchases/${parsed.data.planId}`);
+  await tap(formData, (ctx) => linkCharge(ctx, parsed.data.planId, parsed.data.transactionId));
 }
 
 export async function unlinkChargeAction(formData: FormData) {
   const id = z.uuid().safeParse(formData.get("id"));
   if (!id.success) return;
-  const planId = await unlinkCharge(await ctxFor(), id.data);
-  done(`/purchases/${planId}`);
+  await tap(formData, (ctx) => unlinkCharge(ctx, id.data));
 }
 
 // ---------- Reserve ----------
@@ -271,7 +275,7 @@ export async function saveReserveAction(_: FormState, formData: FormData): Promi
   } catch (error) {
     return { error: friendly(error) };
   }
-  done("/purchases");
+  changed();
   redirect("/purchases");
 }
 
@@ -297,7 +301,7 @@ export async function createListAction(_: FormState, formData: FormData): Promis
   } catch (error) {
     return { error: friendly(error) };
   }
-  done("/purchases/lists");
+  changed();
   redirect(`/purchases/lists/${id}`);
 }
 
@@ -323,25 +327,21 @@ export async function addItemAction(_: FormState, formData: FormData): Promise<F
   } catch (error) {
     return { error: friendly(error) };
   }
-  done(`/purchases/lists/${p.listId}`);
+  changed();
   return { ok: "Adicionado." };
 }
 
 export async function itemStatusAction(formData: FormData) {
   const parsed = z.object({ id: z.uuid(), status: z.enum(["todo", "cart", "bought", "gift"]), price: money(false), note: text(80) }).safeParse(fields(formData));
   if (!parsed.success) return;
-  const listId = await setItemStatus(await ctxFor(), parsed.data.id, parsed.data.status, {
-    ...(parsed.data.price !== null ? { priceCents: parsed.data.price } : {}),
-    ...(parsed.data.note !== null ? { note: parsed.data.note } : {}),
-  });
-  done(`/purchases/lists/${listId}`);
+  const { id, status, price, note } = parsed.data;
+  await tap(formData, (ctx) => setItemStatus(ctx, id, status, { ...(price !== null ? { priceCents: price } : {}), ...(note !== null ? { note } : {}) }));
 }
 
 export async function removeItemAction(formData: FormData) {
   const id = z.uuid().safeParse(formData.get("id"));
   if (!id.success) return;
-  const listId = await removeItem(await ctxFor(), id.data);
-  done(`/purchases/lists/${listId}`);
+  await tap(formData, (ctx) => removeItem(ctx, id.data));
 }
 
 export async function repeatListAction(_: FormState, formData: FormData): Promise<FormState> {
@@ -349,7 +349,7 @@ export async function repeatListAction(_: FormState, formData: FormData): Promis
   if (!id.success) return { error: "Lista inválida." };
   try {
     const added = await repeatLastList(await ctxFor(), id.data);
-    done(`/purchases/lists/${id.data}`);
+    changed();
     return { ok: added ? `${added} ${added === 1 ? "item voltou" : "itens voltaram"} para a lista.` : "Os itens da lista anterior já estão aqui." };
   } catch (error) {
     return { error: friendly(error) };
@@ -369,6 +369,6 @@ export async function linkListDebitAction(_: FormState, formData: FormData): Pro
   } catch (error) {
     return { error: friendly(error) };
   }
-  done(`/purchases/lists/${parsed.data.listId}`);
+  changed();
   redirect(`/purchases/lists/${parsed.data.listId}`);
 }

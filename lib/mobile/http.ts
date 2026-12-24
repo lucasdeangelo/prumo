@@ -21,12 +21,12 @@ export async function capture<T>(run: () => Promise<T>): Promise<Outcome<T>> {
 
 const noStore = { "Cache-Control": "private, no-store" };
 
-export function respond<T>(outcome: Outcome<T>, wrap: (value: T) => unknown = (value) => value) {
+export function respond<T>(outcome: Outcome<T>, wrap: (value: T) => unknown = (value) => value, extra: Record<string, unknown> = {}) {
   if (outcome.kind === "notFound") return NextResponse.json({ error: "Não encontrado" }, { status: 404, headers: noStore });
   if (outcome.kind === "redirect") {
     // requireUser() sends anonymous people to /login: for the app that means the token expired.
     if (outcome.to.startsWith("/login")) return NextResponse.json({ error: "Não autenticado" }, { status: 401, headers: noStore });
-    return NextResponse.json({ redirect: outcome.to }, { headers: noStore });
+    return NextResponse.json({ redirect: outcome.to, ...extra }, { headers: noStore });
   }
   return NextResponse.json(wrap(outcome.value) ?? null, { headers: noStore });
 }

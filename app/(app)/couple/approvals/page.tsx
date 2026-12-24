@@ -7,12 +7,12 @@ import { SpaceChip, type Person } from "@/components/app/couple";
 import { ThresholdForm } from "@/components/app/plan-forms";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Money } from "@/components/app/money";
+import { PickLink } from "@/components/app/pick-link";
 import { requireUser } from "@/lib/auth/session";
 import { getHousehold, listProposals } from "@/lib/application/household";
 import { listApprovals } from "@/lib/application/plans";
 import { centsToInput } from "@/lib/domain/money";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Combinados · Prumo" };
 
@@ -70,9 +70,9 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
         {[["todos", "Todos"], ["esperando", `Esperando você · ${waiting.length}`]].map(([value, label]) => {
           const active = (f ?? "todos") === value;
           return (
-            <Link key={value} href={`/couple/approvals?f=${value}`} aria-current={active ? "page" : undefined} className={cn("flex min-h-10 items-center justify-center rounded-full text-sm font-medium no-underline", active ? "bg-card font-semibold text-foreground shadow-[0_1px_3px_rgba(18,21,18,0.1)]" : "text-muted-foreground hover:text-foreground")}>
+            <PickLink key={value} group="approvals" active={active} href={`/couple/approvals?f=${value}`} className="flex min-h-10 items-center justify-center rounded-full text-sm font-medium no-underline" on="bg-card font-semibold text-foreground shadow-[0_1px_3px_rgba(18,21,18,0.1)]" off="text-muted-foreground hover:text-foreground">
               {label}
-            </Link>
+            </PickLink>
           );
         })}
       </nav>

@@ -3,8 +3,9 @@ import Link from "next/link";
 
 import { chooseQuoteAction, toggleItemAction, toggleStopAction } from "@/app/(app)/plans/actions";
 import { Avatar, CoupleAvatars, type Person } from "@/components/app/couple";
-import { CheckIcon, PinIcon } from "@/components/app/icons";
+import { PinIcon } from "@/components/app/icons";
 import { Money } from "@/components/app/money";
+import { TapCheck, TapForm, TapOption } from "@/components/app/tap";
 import type { PlanningFile, PlanningFull, PlanningItem } from "@/lib/application/planning";
 import type { Ctx, Space } from "@/lib/application/purchases";
 import { formatDayShort } from "@/lib/domain/dates";
@@ -51,20 +52,21 @@ export function Cost({ cents, estimated, className }: { cents: number | null; es
   );
 }
 
-/** Checkbox that saves on tap and works before the page finishes loading: 24px box, 44px target. */
 export function CheckButton({ of, id, done, label }: { of: "item" | "stop"; id: string; done: boolean; label: string }) {
   return (
-    <form action={of === "item" ? toggleItemAction : toggleStopAction} className="-my-2.5 -ml-2.5 shrink-0">
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="done" value={done ? "0" : "1"} />
-      <button type="submit" aria-pressed={done} aria-label={`${done ? "Desmarcar" : "Marcar como feito"}: ${label}`} className="group flex size-11 items-center justify-center">
-        <span className={cn("flex size-6 items-center justify-center rounded-[7px] border-[1.5px]", done ? "border-primary bg-primary text-primary-foreground" : "border-[#c9ccc6] bg-card group-hover:border-primary")}>
-          {done ? <CheckIcon className="size-4" strokeWidth={2.4} /> : null}
-        </span>
-      </button>
-    </form>
+    <TapCheck
+      action={of === "item" ? toggleItemAction : toggleStopAction}
+      fields={{ id }}
+      name="done"
+      on={done}
+      labels={[`Marcar como feito: ${label}`, `Desmarcar: ${label}`]}
+      className="-my-2.5 -ml-2.5 shrink-0"
+    />
   );
 }
+
+/** For the title next to a CheckButton, in a row with the class group/row: it reacts on the tap. */
+export const DONE_TITLE = "group-has-[[data-check][aria-pressed=true]]/row:text-[#6b6f68] group-has-[[data-check][aria-pressed=true]]/row:line-through";
 
 /** "sex 12" tile of a day. */
 export function DayTile({ date, active, className }: { date: string; active?: boolean; className?: string }) {
@@ -120,12 +122,12 @@ export function ItemRow({ planning, item, crew }: { planning: PlanningFull; item
   const cost = itemCost(item);
   const done = Boolean(item.done_at);
   return (
-    <li className="px-4 py-3">
+    <li className="group/row px-4 py-3">
       <div className="flex items-center gap-2">
         <CheckButton of="item" id={item.id} done={done} label={item.title} />
         <Link href={`/plans/${planning.id}/items/${item.id}`} className="flex min-h-9 min-w-0 flex-1 items-center gap-2.5 text-foreground no-underline hover:text-foreground">
           <span className="min-w-0 flex-1">
-            <span className={cn("block text-[15px] font-medium leading-snug", done && "text-[#6b6f68] line-through")}>{item.title}</span>
+            <span className={cn("block text-[15px] font-medium leading-snug", DONE_TITLE)}>{item.title}</span>
             {meta.length > 0 ? <span className="line-clamp-2 text-[13px] text-muted-foreground">{meta.join(" · ")}</span> : null}
           </span>
           <Cost cents={cost.cents} estimated={cost.estimated} className="text-[14px]" />
@@ -138,16 +140,13 @@ export function ItemRow({ planning, item, crew }: { planning: PlanningFull; item
         </div>
       ) : null}
       {!done && item.quotes.length > 0 ? (
-        <div className="mt-2 flex flex-wrap gap-1.5 pl-9">
+        <TapForm action={chooseQuoteAction} fields={{ item: item.id }} className="mt-2 flex flex-wrap gap-1.5 pl-9">
           {item.quotes.map((q) => (
-            <form key={q.id} action={chooseQuoteAction}>
-              <input type="hidden" name="id" value={q.id} />
-              <button type="submit" aria-pressed={q.chosen} className={cn("min-h-9 rounded-full border px-3 text-[12px] font-medium", q.chosen ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:border-foreground")}>
-                <Money cents={q.amount_cents} /> · {q.supplier}
-              </button>
-            </form>
+            <TapOption key={q.id} name="quote" value={q.id} clears current={item.quotes.find((c) => c.chosen)?.id ?? ""} className="min-h-9 rounded-full border px-3 text-[12px] font-medium" on="border-foreground bg-foreground text-background" off="border-border bg-card hover:border-foreground">
+              <Money cents={q.amount_cents} /> · {q.supplier}
+            </TapOption>
           ))}
-        </div>
+        </TapForm>
       ) : null}
     </li>
   );

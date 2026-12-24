@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { CheckIcon, LinkIcon, PlusIcon } from "@/components/app/icons";
 import { Money } from "@/components/app/money";
-import { AddressBox, CheckButton, Cost, Photo } from "@/components/app/planning-bits";
+import { AddressBox, CheckButton, Cost, DONE_TITLE, Photo } from "@/components/app/planning-bits";
 import type { PlanningFull, PlanningStop } from "@/lib/application/planning";
 import { durationLabel, timeLabel } from "@/lib/domain/planning";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ export function StopCard({ planning, stop }: { planning: PlanningFull; stop: Pla
   const href = `/plans/${planning.id}/stops/${stop.id}`;
   const kind = [stop.category, stop.duration_min ? durationLabel(stop.duration_min) : null].filter(Boolean).join(" · ") || (open ? "Sem plano ainda" : "");
   return (
-    <li className="relative pl-7">
+    <li className="group/row relative pl-7">
       <span aria-hidden="true" className={cn("absolute left-[3px] top-5 size-3 rounded-full border-2", done ? "border-primary bg-primary" : open ? "border-dashed border-[#9aa096] bg-card" : "border-primary bg-card")} />
       <article className={cn("grid gap-2 rounded-2xl border bg-card p-3.5", open ? "border-dashed border-[#c9ccc6]" : "border-border")}>
         <div className="flex items-center gap-2">
@@ -30,7 +30,7 @@ export function StopCard({ planning, stop }: { planning: PlanningFull; stop: Pla
           </span>
           {stop.cost_cents ? <Cost cents={stop.cost_cents} estimated={stop.estimated} className="text-[13px]" /> : null}
         </div>
-        <Link href={href} className={cn("-my-1 flex min-h-9 items-center text-[16px] font-medium leading-snug text-foreground no-underline hover:text-primary", done && "text-[#6b6f68] line-through")}>
+        <Link href={href} className={cn("-my-1 flex min-h-9 items-center text-[16px] font-medium leading-snug text-foreground no-underline hover:text-primary", DONE_TITLE)}>
           {stop.title}
         </Link>
         {stop.address ? <AddressBox address={stop.address} /> : null}

@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { createInviteAction, joinHouseholdAction, updateMemberAction, type ActionState } from "@/app/(app)/couple-actions";
 import { Button } from "@/components/ui/button";
+import { SaveForm, useSave } from "@/components/app/save-form";
 import { Field, FormMessage, Input, SubmitButton } from "@/components/ui/form";
 
 export function InviteButton({ appUrl }: { appUrl?: string }) {
@@ -39,22 +40,22 @@ export function InviteButton({ appUrl }: { appUrl?: string }) {
 }
 
 export function JoinForm({ defaultCode }: { defaultCode?: string }) {
-  const [state, action] = useActionState<ActionState, FormData>(joinHouseholdAction, undefined);
+  const [state, action] = useSave<ActionState>(joinHouseholdAction);
   return (
-    <form action={action} className="grid gap-3">
+    <SaveForm state={state} action={action} className="grid gap-3">
       <Field label="Código do convite">
         <Input name="code" defaultValue={defaultCode} placeholder="ABCD-1234" autoCapitalize="characters" autoComplete="off" required />
       </Field>
       <FormMessage state={state} />
-      <SubmitButton variant="outline" pendingText="Entrando…">Entrar na casa</SubmitButton>
-    </form>
+      <SubmitButton goes="inner" variant="outline" pendingText="Entrando…">Entrar na casa</SubmitButton>
+    </SaveForm>
   );
 }
 
 export function MemberForm({ incomeText, pixKey }: { incomeText: string; pixKey: string }) {
-  const [state, action] = useActionState<ActionState, FormData>(updateMemberAction, undefined);
+  const [state, action] = useSave<ActionState>(updateMemberAction);
   return (
-    <form action={action} className="grid gap-3">
+    <SaveForm state={state} action={action} className="grid gap-3">
       <Field label="Sua renda mensal" hint="Usada só para dividir pela renda. Seu par vê a proporção, não o valor.">
         <Input name="income" inputMode="decimal" defaultValue={incomeText} placeholder="0,00" />
       </Field>
@@ -63,6 +64,6 @@ export function MemberForm({ incomeText, pixKey }: { incomeText: string; pixKey:
       </Field>
       <FormMessage state={state} />
       <SubmitButton variant="secondary">Salvar</SubmitButton>
-    </form>
+    </SaveForm>
   );
 }

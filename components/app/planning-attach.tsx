@@ -1,27 +1,14 @@
 // Links, photos and attachments of an item or of a stop.
-import { X } from "lucide-react";
-
 import { deleteFileAction, deleteLinkAction } from "@/app/(app)/plans/actions";
 import { SectionHeader } from "@/components/app/bits";
 import { ClipIcon, LinkIcon, PlusIcon } from "@/components/app/icons";
 import { listBox, Photo } from "@/components/app/planning-bits";
 import { LinkForm } from "@/components/app/planning-forms";
 import { UploadChip } from "@/components/app/planning-upload";
+import { TapRemove } from "@/components/app/tap";
 import type { PlanningFile, PlanningLink } from "@/lib/application/planning";
 
 export const summaryRow = "flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-[15px] font-medium text-primary [&::-webkit-details-marker]:hidden";
-
-/** One tap and it is gone: for rows that take a few seconds to add again. */
-export function RemoveButton({ action, id, label }: { action: (formData: FormData) => Promise<void>; id: string; label: string }) {
-  return (
-    <form action={action} className="shrink-0">
-      <input type="hidden" name="id" value={id} />
-      <button type="submit" aria-label={label} className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
-        <X aria-hidden="true" className="size-4" strokeWidth={1.8} />
-      </button>
-    </form>
-  );
-}
 
 /** "Adicionar X" row that opens its form in place. */
 export function AddRow({ label, open, children }: { label: string; open?: boolean; children: React.ReactNode }) {
@@ -49,7 +36,7 @@ export function LinksSection({ links, itemId, stopId }: { links: PlanningLink[];
                 </span>
                 <span className="shrink-0 text-[13px] font-medium text-primary">Abrir ↗</span>
               </a>
-              <RemoveButton action={deleteLinkAction} id={l.id} label={`Tirar o link ${l.title}`} />
+              <TapRemove action={deleteLinkAction} id={l.id} label={`Tirar o link ${l.title}`} />
             </li>
           ))}
         </ul>
@@ -69,12 +56,12 @@ export function FilesSection({ planningId, files, itemId, stopId }: { planningId
       {photos.length > 0 ? <PhotoTiles photos={photos} /> : null}
       <div className="flex flex-wrap gap-2">
         {others.map((f) => (
-          <span key={f.id} className="inline-flex min-h-11 max-w-full items-center rounded-full border border-border bg-card pl-3.5">
+          <span key={f.id} data-row="" className="inline-flex min-h-11 max-w-full items-center rounded-full border border-border bg-card pl-3.5">
             <a href={`/plans/files/${f.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-foreground no-underline hover:text-foreground">
               <ClipIcon className="size-4 shrink-0" strokeWidth={1.8} />
               <span className="truncate">{f.name}</span>
             </a>
-            <RemoveButton action={deleteFileAction} id={f.id} label={`Apagar ${f.name}`} />
+            <TapRemove action={deleteFileAction} id={f.id} label={`Apagar ${f.name}`} />
           </span>
         ))}
         <UploadChip planningId={planningId} itemId={itemId} stopId={stopId} label="+ Anexar" />
@@ -89,7 +76,7 @@ export function PhotoTiles({ photos }: { photos: PlanningFile[] }) {
       {photos.map((f) => (
         <li key={f.id} className="relative">
           <Photo file={f} className="aspect-square w-full rounded-[12px]" />
-          <span className="absolute right-1 top-1 rounded-full bg-white/90"><RemoveButton action={deleteFileAction} id={f.id} label={`Apagar a foto ${f.name}`} /></span>
+          <span className="absolute right-1 top-1 rounded-full bg-white/90"><TapRemove action={deleteFileAction} id={f.id} label={`Apagar a foto ${f.name}`} /></span>
         </li>
       ))}
     </ul>

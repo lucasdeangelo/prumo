@@ -3,6 +3,7 @@ import Link from "next/link";
 import { statementReminderAction, undoImportAction } from "@/app/(app)/settings/import/actions";
 import { Steps, StepHeader } from "@/components/app/import-forms";
 import { Money } from "@/components/app/money";
+import { TapSwitch } from "@/components/app/tap";
 import { SubmitButton } from "@/components/ui/form";
 import { importDone } from "@/lib/mobile/screens/imports";
 import { cn } from "@/lib/utils";
@@ -46,20 +47,7 @@ export default async function ImportDonePage({ params }: { params: Promise<{ id:
       </section>
 
       {d.account ? (
-        <form action={statementReminderAction}>
-          <input type="hidden" name="account" value={d.account.id} />
-          <input type="hidden" name="on" value={d.account.reminder ? "false" : "true"} />
-          <button type="submit" className="flex w-full items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 text-left">
-            <span>
-              <span className="block text-[13px] font-medium">Lembrar de importar</span>
-              <span className="block text-xs text-muted-foreground">Todo dia 1º, avisamos no WhatsApp para mandar o extrato do mês</span>
-            </span>
-            <span aria-hidden="true" className={cn("flex h-6 w-10 shrink-0 items-center rounded-full p-0.5", d.account.reminder ? "justify-end bg-primary" : "justify-start bg-[#cdd0ca]")}>
-              <span className="size-5 rounded-full bg-white" />
-            </span>
-            <span className="sr-only">{d.account.reminder ? "Ligado" : "Desligado"}</span>
-          </button>
-        </form>
+        <TapSwitch action={statementReminderAction} fields={{ account: d.account.id }} name="on" values={["false", "true"]} on={d.account.reminder} title="Lembrar de importar" hint="Todo dia 1º, avisamos no WhatsApp para mandar o extrato do mês" className="rounded-2xl border border-border bg-card px-4 py-3.5" />
       ) : null}
 
       <p className="flex items-start gap-2.5 rounded-xl border border-border bg-card px-4 py-3.5 text-[13px] leading-[19px] text-muted-foreground">
@@ -70,7 +58,7 @@ export default async function ImportDonePage({ params }: { params: Promise<{ id:
       <Link href={d.month ? `/monthly/${d.month}` : "/monthly"} className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-primary px-5 text-base font-medium text-primary-foreground no-underline hover:bg-primary-press hover:text-primary-foreground">Ver no Mês</Link>
       <form action={undoImportAction} className="-mt-2">
         <input type="hidden" name="id" value={d.id} />
-        <SubmitButton variant="ghost" pendingText="Desfazendo…" className="w-full text-primary">Desfazer importação</SubmitButton>
+        <SubmitButton goes="inner" variant="ghost" pendingText="Desfazendo…" className="w-full text-primary">Desfazer importação</SubmitButton>
       </form>
     </div>
   );

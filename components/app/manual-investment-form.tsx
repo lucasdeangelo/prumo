@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { createManualInvestmentAction, type ManualState } from "@/app/(app)/investments/manual-actions";
 import { AssetTile } from "@/components/app/investments";
+import { SaveForm, useSave } from "@/components/app/save-form";
 import { Field, Input, SubmitButton } from "@/components/ui/form";
 import { estimateAtMaturity, ratesFromSnapshot, type RateIndex, type RatesSnapshot } from "@/lib/domain/fixed-income";
 import { formatBRL, parseBRL } from "@/lib/domain/money";
@@ -53,7 +54,7 @@ const monthYear = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numer
 
 /** InvNovo: type, whose, institution, amount and date, how it earns, and an optional goal. */
 export function ManualInvestmentForm({ partnerName, goals, rates, today }: { partnerName: string | null; goals: { mine: GoalOption[]; ours: GoalOption[] }; rates: RatesSnapshot; today: string }) {
-  const [state, action] = useActionState<ManualState, FormData>(createManualInvestmentAction, undefined);
+  const [state, action] = useSave<ManualState>(createManualInvestmentAction);
   const [kind, setKind] = useState<Kind>("cdb");
   const [scope, setScope] = useState<"mine" | "ours">("mine");
   const [index, setIndex] = useState<RateIndex>("cdi");
@@ -86,7 +87,7 @@ export function ManualInvestmentForm({ partnerName, goals, rates, today }: { par
   const rateText = chosenIndex === "cdi" ? `${rate}% do CDI` : chosenIndex === "selic" ? "a Selic" : chosenIndex === "pre" ? `${rate}% ao ano` : `IPCA + ${rate}%`;
 
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="scope" value={partnerName ? scope : "mine"} />
       {fixed ? <input type="hidden" name="index" value={chosenIndex} /> : null}
@@ -180,7 +181,7 @@ export function ManualInvestmentForm({ partnerName, goals, rates, today }: { par
       ) : null}
 
       {state?.error ? <p role="alert" className="rounded-[10px] bg-danger-bg px-3 py-2 text-sm text-danger">{state.error}</p> : null}
-      <SubmitButton className="w-full">Salvar investimento</SubmitButton>
-    </form>
+      <SubmitButton goes="inner" className="w-full">Salvar investimento</SubmitButton>
+    </SaveForm>
   );
 }

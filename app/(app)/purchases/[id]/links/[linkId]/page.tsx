@@ -28,7 +28,7 @@ export default async function EditLinkPage({ params }: { params: Promise<{ id: s
       <EditLinkForm id={link.id} title={link.title} priceCents={link.price_cents} priceNote={link.price_note} details={link.details} />
       <form action={removeLinkAction}>
         <input type="hidden" name="id" value={link.id} />
-        <SubmitButton variant="ghost" pendingText="Removendo…" className="w-full text-danger">Remover link</SubmitButton>
+        <SubmitButton goes="inner" variant="ghost" pendingText="Removendo…" className="w-full text-danger">Remover link</SubmitButton>
       </form>
     </div>
   );

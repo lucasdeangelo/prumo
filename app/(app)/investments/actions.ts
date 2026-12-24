@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -9,6 +8,7 @@ import { linkInvestment, unlinkInvestment } from "@/lib/application/plans";
 import { DomainError } from "@/lib/application/transactions";
 import { parseBRL } from "@/lib/domain/money";
 import { requireUser } from "@/lib/auth/session";
+import { changed, changedTo } from "@/lib/changed";
 import { safeRelativePath } from "@/lib/safe-path";
 
 const preference = z.discriminatedUnion("field", [
@@ -30,8 +30,7 @@ export async function investmentPreferenceAction(formData: FormData) {
       field === "scope" ? { scope: value } : field === "visibility" ? { visibility: value } : { include: value === "true" },
     );
   }
-  revalidatePath("/", "layout");
-  redirect(safeRelativePath(formData.get("returnTo"), "/investments"));
+  changedTo(formData, safeRelativePath(formData.get("returnTo"), "/investments"));
 }
 
 export type LinkState = { error?: string } | undefined;
@@ -52,7 +51,7 @@ export async function linkInvestmentAction(_: LinkState, formData: FormData): Pr
     console.error("link investment failed", error instanceof Error ? error.message : error);
     return { error: "Algo deu errado. Tente novamente." };
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect(safeRelativePath(formData.get("returnTo"), `/investments/${parsed.data.id}`));
 }
 
@@ -66,6 +65,6 @@ export async function unlinkInvestmentAction(formData: FormData) {
       if (!(error instanceof DomainError)) throw error;
     }
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect(safeRelativePath(formData.get("returnTo"), "/investments"));
 }

@@ -90,7 +90,7 @@ export default async function SettlePage({ params, searchParams }: { params: Pro
           <input type="hidden" name="month" value={invoice.period.month} />
           <input type="hidden" name="amount" value={amount} />
           <input type="hidden" name="returnTo" value={`/cards/${card.id}/split?m=${offset}`} />
-          <SubmitButton variant="outline" className="w-full">Já está acertado</SubmitButton>
+          <SubmitButton goes="inner" variant="outline" className="w-full">Já está acertado</SubmitButton>
         </form>
       ) : null}
     </div>

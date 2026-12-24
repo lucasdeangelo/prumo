@@ -136,7 +136,7 @@ export default async function CouplePage({ searchParams }: { searchParams: Promi
       </Card>
 
       <form action={leaveHouseholdAction}>
-        <SubmitButton variant="ghost" className="w-full text-danger" pendingText="Saindo…">Sair da casa</SubmitButton>
+        <SubmitButton goes="inner" variant="ghost" className="w-full text-danger" pendingText="Saindo…">Sair da casa</SubmitButton>
         <p className="mt-1 text-center text-[13px] text-muted-foreground">Cada um fica com o que é seu. O que era Nosso volta para quem lançou.</p>
       </form>
     </div>

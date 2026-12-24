@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 import type { Space } from "./api";
 import { loadHideValues } from "./hide-values";
-import { queryClient } from "./query";
+import { queryClient, saves } from "./query";
 import { supabase } from "./supabase";
 
 type SessionValue = {
@@ -36,6 +36,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       // Another person may sign in on this phone: never show the previous one's data.
       if (event === "SIGNED_OUT") {
         queryClient.clear();
+        saves.discard();
         setSpaceState("meu");
         SecureStore.deleteItemAsync(SPACE_KEY).catch(() => {});
       }

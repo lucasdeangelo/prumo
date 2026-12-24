@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { batchOwnerAction, type CardsState } from "@/app/(app)/cards/actions";
+import { SaveForm, useSave } from "@/components/app/save-form";
 import { FormMessage, SubmitButton } from "@/components/ui/form";
 import { Money } from "@/components/app/money";
 import { cn } from "@/lib/utils";
@@ -11,7 +12,7 @@ type Item = { id: string; label: string; detail: string; amountCents: number; ca
 
 /** "Marcar em lote + rateio": choose purchases, whose they are and how to split them. */
 export function BatchForm({ items, holder, other, incomeShare, returnTo }: { items: Item[]; holder: string; other: string; incomeShare: number; returnTo: string }) {
-  const [state, action] = useActionState<CardsState, FormData>(batchOwnerAction, undefined);
+  const [state, action] = useSave<CardsState>(batchOwnerAction);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [owner, setOwner] = useState<"ours" | "holder" | "partner">("ours");
   const [method, setMethod] = useState<"equal" | "income" | "fixed">("income");
@@ -33,7 +34,7 @@ export function BatchForm({ items, holder, other, incomeShare, returnTo }: { ite
   });
 
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <input type="hidden" name="returnTo" value={returnTo} />
       <div className="flex items-center justify-between px-1">
         <span className="text-[15px] font-medium">{selected.size} {selected.size === 1 ? "selecionada" : "selecionadas"}</span>
@@ -104,7 +105,7 @@ export function BatchForm({ items, holder, other, incomeShare, returnTo }: { ite
         ) : null}
       </div>
       <FormMessage state={state} />
-      <SubmitButton className="w-full">Aplicar {selected.size === 1 ? "à compra" : `às ${selected.size} compras`}</SubmitButton>
-    </form>
+      <SubmitButton goes="inner" className="w-full">Aplicar {selected.size === 1 ? "à compra" : `às ${selected.size} compras`}</SubmitButton>
+    </SaveForm>
   );
 }

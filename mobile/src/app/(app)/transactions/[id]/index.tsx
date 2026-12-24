@@ -1,10 +1,9 @@
 import { formatDayLabel, formatDayShort } from "@domain/dates";
 import { formatBRL } from "@domain/money";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { useAction } from "@/lib/query";
+import { useAction, useTaps } from "@/lib/query";
 import { Amount, SpaceChip, UpdatedAt, VisibilityBadge } from "@/ui/finance";
 import { Pair, tagOptions, useFields } from "@/ui/forms";
 import { Button, Card, CardTitle, Checkbox, DateInput, Field, FormMessage, Input, Notice, PageHeader, Press, Row, Segmented, Select, Stack, TextLink, ToggleRow, Txt } from "@/ui/kit";
@@ -127,13 +126,19 @@ const ACCOUNT_DEFAULT: Record<string, string> = { private: "a conta é só sua, 
 
 /** "De quem é este gasto" + "O que o par vê" for the owner of a fact. */
 function TxPrivacySection({ d, partnerName }: { d: Own; partnerName: string }) {
-  const tx = d.tx;
-  const privacy = useAction("txPrivacy");
-  const clear = useAction("clearSurprise");
-  const surpriseActive = Boolean(tx.surprise_until && tx.surprise_until >= d.today);
+  const { tapped, tap } = useTaps("txPrivacy");
+  const clear = useTaps("clearSurprise");
+  // The transaction as it is on the server, with what was just tapped on top.
+  const tx = {
+    ...d.tx,
+    scope: (tapped("scope") as typeof d.tx.scope | undefined) ?? d.tx.scope,
+    privacy: (tapped("privacy") as typeof d.tx.privacy | undefined) ?? d.tx.privacy,
+    free_money: tapped("freeMoney") ? tapped("freeMoney") === "1" : d.tx.free_money,
+  };
+  const surpriseActive = Boolean(tx.surprise_until && tx.surprise_until >= d.today) && !clear.tapped("surprise");
   const isShared = tx.scope === "ours";
   const returnTo = `/transactions/${tx.id}`;
-  const set = (fields: Record<string, string>) => privacy.run({ id: tx.id, returnTo, ...fields });
+  const set = (field: "scope" | "privacy" | "freeMoney", value: string) => tap(field, value, { id: tx.id, returnTo, [field]: value });
   const accountDefault = d.accountVisibility ? ACCOUNT_DEFAULT[d.accountVisibility] : null;
 
   return (
@@ -150,7 +155,7 @@ function TxPrivacySection({ d, partnerName }: { d: Own; partnerName: string }) {
             {(["mine", "ours"] as const).map((scope) => {
               const active = tx.scope === scope;
               return (
-                <Pressable key={scope} accessibilityRole="button" accessibilityState={{ selected: active }} disabled={privacy.pending} onPress={() => !active && set({ scope })} style={[{ flex: 1, minHeight: 40, borderRadius: radius.full, alignItems: "center", justifyContent: "center" }, active && { backgroundColor: colors.card, ...segmentShadow }]}>
+                <Pressable key={scope} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => !active && set("scope", scope)} style={[{ flex: 1, minHeight: 40, borderRadius: radius.full, alignItems: "center", justifyContent: "center" }, active && { backgroundColor: colors.card, ...segmentShadow }]}>
                   <Txt size={14} weight={active ? "semibold" : "medium"} color={active ? colors.primary : colors.mutedForeground}>{scope === "mine" ? "Meu" : "Nosso"}</Txt>
                 </Pressable>
               );
@@ -164,15 +169,15 @@ function TxPrivacySection({ d, partnerName }: { d: Own; partnerName: string }) {
         <Card style={{ gap: 12 }}>
           <CardTitle>O que {partnerName} vê</CardTitle>
           <View style={{ gap: 12, marginTop: -12 }}>
-            <Choice active={tx.privacy === "account" && !tx.free_money} onPress={() => set({ privacy: "account" })} title="Tudo" body={`Loja, categoria, valor e data. ${accountDefault ? accountDefault.charAt(0).toUpperCase() + accountDefault.slice(1) : "Padrão da conta"}.`} />
-            <Choice active={tx.privacy === "category_only"} onPress={() => set({ privacy: "category_only" })} title="Só categoria e valor" body={`${partnerName} vê “${d.tagName ?? "Outros"} · ${formatBRL(tx.amount_cents)}”, sem o nome da loja.`} />
-            <Choice active={tx.privacy === "hidden"} onPress={() => set({ privacy: "hidden" })} title={`Ocultar de ${partnerName}`} body="Não aparece para ele. O saldo da conta continua o mesmo." />
-            {tx.type === "debit" ? <ToggleRow title="Dinheiro livre" body={`${partnerName} vê só o total do mês, nunca onde foi.`} on={tx.free_money} disabled={privacy.pending} onPress={() => set({ freeMoney: tx.free_money ? "0" : "1" })} /> : null}
+            <Choice active={tx.privacy === "account" && !tx.free_money} onPress={() => set("privacy", "account")} title="Tudo" body={`Loja, categoria, valor e data. ${accountDefault ? accountDefault.charAt(0).toUpperCase() + accountDefault.slice(1) : "Padrão da conta"}.`} />
+            <Choice active={tx.privacy === "category_only"} onPress={() => set("privacy", "category_only")} title="Só categoria e valor" body={`${partnerName} vê “${d.tagName ?? "Outros"} · ${formatBRL(tx.amount_cents)}”, sem o nome da loja.`} />
+            <Choice active={tx.privacy === "hidden"} onPress={() => set("privacy", "hidden")} title={`Ocultar de ${partnerName}`} body="Não aparece para ele. O saldo da conta continua o mesmo." />
+            {tx.type === "debit" ? <ToggleRow title="Dinheiro livre" body={`${partnerName} vê só o total do mês, nunca onde foi.`} on={tx.free_money} onPress={() => set("freeMoney", tx.free_money ? "0" : "1")} /> : null}
             {tx.type === "debit" ? (
               surpriseActive ? (
                 <Row style={{ justifyContent: "space-between", borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 4 }}>
                   <Txt size={14}>Surpresa até {formatDayShort(tx.surprise_until!)}</Txt>
-                  <TextLink onPress={() => clear.run({ id: tx.id })}>{clear.pending ? "…" : "Revelar agora"}</TextLink>
+                  <TextLink onPress={() => clear.tap("surprise", "gone", { id: tx.id })}>Revelar agora</TextLink>
                 </Row>
               ) : (
                 <Press href={`/transactions/${tx.id}/surprise`} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.card, paddingHorizontal: 14, paddingVertical: 12 }}>
@@ -194,13 +199,11 @@ function TxPrivacySection({ d, partnerName }: { d: Own; partnerName: string }) {
 }
 
 function Choice({ active, onPress, title, body }: { active: boolean; onPress: () => void; title: string; body: string }) {
-  const [busy, setBusy] = useState(false);
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: active }}
-      disabled={busy}
-      onPress={async () => { if (active) return; setBusy(true); await onPress(); setBusy(false); }}
+      onPress={() => { if (!active) onPress(); }}
       style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, borderWidth: 1, borderColor: active ? colors.foreground : colors.border, borderRadius: radius.md, backgroundColor: colors.card, paddingHorizontal: 14, paddingVertical: 12 }}
     >
       <View style={{ marginTop: 2, width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: active ? colors.primary : colors.radioOff, alignItems: "center", justifyContent: "center" }}>

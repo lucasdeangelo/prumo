@@ -2,6 +2,7 @@
 import Link from "next/link";
 
 import { Money } from "@/components/app/money";
+import { PickLink } from "@/components/app/pick-link";
 import { assetBadge, assetClass, describeAsset, gain, goalChip, type AssetClass, type ChipGoal } from "@/lib/domain/investments";
 
 export { describeAsset };
@@ -154,18 +155,18 @@ export function PeriodTabs({ value, hrefFor, options }: { value: string; hrefFor
   return (
     <nav aria-label="Período" className="grid w-[150px] grid-cols-3 gap-1 rounded-full bg-muted p-1">
       {options.map(([v, label]) => (
-        <Link
+        <PickLink
           key={v}
+          group="period"
+          active={v === value}
           href={hrefFor(v)}
           scroll={false}
-          aria-current={v === value ? "page" : undefined}
-          className={cn(
-            "flex min-h-[34px] items-center justify-center rounded-full text-[13px] no-underline",
-            v === value ? "bg-card font-semibold text-foreground shadow-[0_1px_3px_rgba(18,21,18,0.1)] hover:text-foreground" : "font-medium text-muted-foreground hover:text-foreground",
-          )}
+          className="flex min-h-[34px] items-center justify-center rounded-full text-[13px] no-underline"
+          on="bg-card font-semibold text-foreground shadow-[0_1px_3px_rgba(18,21,18,0.1)] hover:text-foreground"
+          off="font-medium text-muted-foreground hover:text-foreground"
         >
           {label}
-        </Link>
+        </PickLink>
       ))}
     </nav>
   );

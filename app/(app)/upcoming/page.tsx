@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Amount, IconLink, PageHeader, StatTile, StateBadge } from "@/components/app/bits";
 import { HideValuesToggle } from "@/components/app/hide-values";
 import { PlusIcon, RepeatIcon } from "@/components/app/icons";
+import { PickLink } from "@/components/app/pick-link";
 import { Card, EmptyState } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/session";
 import { addDays, formatDayLabel, formatMonthLong, monthOf, todayIn } from "@/lib/domain/dates";
@@ -38,9 +39,9 @@ export default async function UpcomingPage({ searchParams }: { searchParams: Pro
       />
       <div className="flex gap-2">
         {RANGES.map((r) => (
-          <Link key={r} href={`/upcoming?dias=${r}`} className={`inline-flex min-h-9 items-center rounded-[6px] px-3 text-sm ${r === range ? "bg-foreground text-white hover:text-white" : "border border-border bg-card text-foreground hover:text-foreground"}`}>
+          <PickLink key={r} group="range" active={r === range} href={`/upcoming?dias=${r}`} className="inline-flex min-h-9 items-center rounded-[6px] px-3 text-sm" on="bg-foreground text-white hover:text-white" off="border border-border bg-card text-foreground hover:text-foreground">
             {r} dias
-          </Link>
+          </PickLink>
         ))}
       </div>
       <div className="grid grid-cols-2 gap-3">

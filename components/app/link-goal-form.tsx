@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { linkInvestmentAction, type LinkState } from "@/app/(app)/investments/actions";
 import { Money } from "@/components/app/money";
+import { SaveForm, useSave } from "@/components/app/save-form";
 import { Input, SubmitButton } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +31,7 @@ export function LinkGoalForm({
   shareNote: string | null;
   returnTo: string;
 }) {
-  const [state, action] = useActionState<LinkState, FormData>(linkInvestmentAction, undefined);
+  const [state, action] = useSave<LinkState>(linkInvestmentAction);
   const all = [...mine, ...ours];
   const [goalId, setGoalId] = useState<string | null>(preselected && all.some((g) => g.id === preselected) ? preselected : all[0]?.id ?? null);
   const [mode, setMode] = useState<"all" | "part">("all");
@@ -57,7 +58,7 @@ export function LinkGoalForm({
   );
 
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <input type="hidden" name="id" value={investmentId} />
       <input type="hidden" name="mode" value={mode} />
       <input type="hidden" name="returnTo" value={returnTo} />
@@ -93,7 +94,7 @@ export function LinkGoalForm({
         {mode === "part" ? <Input name="part" inputMode="decimal" required placeholder="1.000,00" aria-label="Quanto conta para a meta" /> : null}
       </div>
       {state?.error ? <p role="alert" className="rounded-[10px] bg-danger-bg px-3 py-2 text-sm text-danger">{state.error}</p> : null}
-      <SubmitButton className="w-full" pendingText="Vinculando…">{chosen ? `Vincular a “${chosen.name}”` : "Vincular"}</SubmitButton>
-    </form>
+      <SubmitButton goes="inner" className="w-full" pendingText="Vinculando…">{chosen ? `Vincular a “${chosen.name}”` : "Vincular"}</SubmitButton>
+    </SaveForm>
   );
 }

@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { useAction } from "@/lib/query";
+import { useAction, useTaps } from "@/lib/query";
 import { ChevronRightIcon, PlusIcon, SparkIcon } from "@/ui/icons";
 import { Amount, StatTile, UpdatedAt } from "@/ui/finance";
 import { Button, EmptyState, Flex, FormMessage, HideValuesButton, IconButton, ListGroup, PageHeader, Row, Segmented, StateBadge, Txt } from "@/ui/kit";
@@ -27,11 +27,18 @@ export default function Subscriptions() {
 }
 
 function SubscriptionsView({ d }: { d: Data }) {
-  const status = useAction("subscriptionStatus");
+  const status = useTaps("subscriptionStatus");
   const detect = useAction("detectSubscriptions");
-  const tagged = useAction("taggedSubscription");
+  const tagged = useTaps("taggedSubscription");
   const [showPast, setShowPast] = useState(false);
-  const set = (id: string, value: string) => status.run({ id, status: value });
+  const set = (id: string, value: string) => status.tap(id, value, { id, status: value });
+  // A row that was answered leaves its list at once; the totals follow with the server's data.
+  const candidates = d.candidates.filter((sub) => !status.tapped(sub.id));
+  const active = d.active.flatMap((sub) => {
+    const now = status.tapped(sub.id) as typeof sub.status | undefined;
+    return now === "cancelled" ? [] : [now ? { ...sub, status: now } : sub];
+  });
+  const outside = d.tagged?.filter((t) => !tagged.tapped(t.key)) ?? [];
 
   return (
     <>
@@ -48,17 +55,17 @@ function SubscriptionsView({ d }: { d: Data }) {
         <StatTile label="Por ano" cents={d.monthlyCents * 12} hint={`${d.activeCount} ativa(s)`} />
       </Row>
 
-      {d.candidates.length > 0 ? (
+      {candidates.length > 0 ? (
         <View style={{ gap: 8 }}>
           <Row gap={6} style={{ paddingHorizontal: 4 }}><SparkIcon size={16} /><Txt size={14} weight="semibold">Parecem assinaturas</Txt></Row>
           <ListGroup>
-            {d.candidates.map((sub) => (
+            {candidates.map((sub) => (
               <SubRow key={sub.id} sub={sub}>
                 <Txt size={12} color={colors.mutedForeground}>Detectada pelas cobranças repetidas{sub.detection_confidence ? ` · confiança ${Math.round(sub.detection_confidence * 100)}%` : ""}.</Txt>
                 {sub.editable ? (
                   <Row gap={8}>
-                    <Button style={{ flex: 1 }} pending={status.pending} pendingText="…" onPress={() => set(sub.id, "active")}>É assinatura</Button>
-                    <Button style={{ flex: 1 }} variant="outline" pending={status.pending} pendingText="…" onPress={() => set(sub.id, "rejected")}>Não é</Button>
+                    <Button style={{ flex: 1 }} onPress={() => set(sub.id, "active")}>É assinatura</Button>
+                    <Button style={{ flex: 1 }} variant="outline" onPress={() => set(sub.id, "rejected")}>Não é</Button>
                   </Row>
                 ) : null}
               </SubRow>
@@ -69,18 +76,18 @@ function SubscriptionsView({ d }: { d: Data }) {
 
       <View style={{ gap: 8 }}>
         <Txt size={14} weight="semibold" style={{ paddingHorizontal: 4 }}>Ativas</Txt>
-        {d.active.length > 0 ? (
+        {active.length > 0 ? (
           <ListGroup>
-            {d.active.map((sub) => (
+            {active.map((sub) => (
               <SubRow key={sub.id} sub={sub}>
                 {sub.editable ? (
                   <Row gap={8}>
                     {sub.status === "active" ? (
-                      <Button style={{ flex: 1 }} variant="ghost" pending={status.pending} pendingText="…" onPress={() => set(sub.id, "paused")}>Pausar</Button>
+                      <Button style={{ flex: 1 }} variant="ghost" onPress={() => set(sub.id, "paused")}>Pausar</Button>
                     ) : (
-                      <Button style={{ flex: 1 }} variant="ghost" pending={status.pending} pendingText="…" onPress={() => set(sub.id, "active")}>Reativar</Button>
+                      <Button style={{ flex: 1 }} variant="ghost" onPress={() => set(sub.id, "active")}>Reativar</Button>
                     )}
-                    <Button style={{ flex: 1 }} variant="ghost" pending={status.pending} pendingText="…" onPress={() => set(sub.id, "cancelled")}>Cancelei</Button>
+                    <Button style={{ flex: 1 }} variant="ghost" onPress={() => set(sub.id, "cancelled")}>Cancelei</Button>
                   </Row>
                 ) : null}
               </SubRow>
@@ -91,12 +98,12 @@ function SubscriptionsView({ d }: { d: Data }) {
         )}
       </View>
 
-      {d.tagged && d.tagged.length > 0 ? (
+      {outside.length > 0 ? (
         <View style={{ gap: 8 }}>
           <Txt size={14} weight="semibold" style={{ paddingHorizontal: 4 }}>Com a tag Assinaturas</Txt>
           <Txt size={13} color={colors.mutedForeground} style={{ paddingHorizontal: 4, marginTop: -4 }}>Gastos dos últimos 4 meses que você marcou como assinatura e ainda não estão na lista.</Txt>
           <ListGroup>
-            {d.tagged.map((t) => (
+            {outside.map((t) => (
               <View key={t.key} style={{ gap: 12, padding: 12 }}>
                 <Row>
                   <Flex>
@@ -106,8 +113,8 @@ function SubscriptionsView({ d }: { d: Data }) {
                   <Amount cents={t.amountCents} size={14} />
                 </Row>
                 <Row gap={8}>
-                  <Button style={{ flex: 1 }} pending={tagged.pending} pendingText="…" onPress={() => tagged.run({ key: t.key, decision: "add" })}>Adicionar</Button>
-                  <Button style={{ flex: 1 }} variant="outline" pending={tagged.pending} pendingText="…" onPress={() => tagged.run({ key: t.key, decision: "ignore" })}>Não é assinatura</Button>
+                  <Button style={{ flex: 1 }} onPress={() => tagged.tap(t.key, "add", { key: t.key, decision: "add" })}>Adicionar</Button>
+                  <Button style={{ flex: 1 }} variant="outline" onPress={() => tagged.tap(t.key, "ignore", { key: t.key, decision: "ignore" })}>Não é assinatura</Button>
                 </Row>
               </View>
             ))}

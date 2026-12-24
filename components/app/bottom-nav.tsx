@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useQuiet } from "@/components/app/freshness";
 import { BagIcon, CalendarIcon, CardIcon, FlagIcon, HomeIcon } from "@/components/app/icons";
+import { staysHere } from "@/components/app/pick-link";
+import { setGoing, useGoing } from "@/lib/client/going";
 import { cn } from "@/lib/utils";
 
 // Navigation map: fixed bottom bar Início · Mês · Cartões · Compras · Planos.
@@ -19,15 +22,25 @@ const ITEMS = [
 /** `month` (AAAA-MM) points Mês straight at the current month, skipping a redirect. */
 export function BottomNav({ month }: { month: string }) {
   const pathname = usePathname();
+  // The tapped tab lights up at once; when the address changes, it is what counts again.
+  const going = useGoing("tabs");
+  // The whole tabs load ahead of the tap, but only while nothing is being saved: each save would
+  // otherwise bring the five screens again.
+  const quiet = useQuiet();
   return (
     <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto grid max-w-2xl grid-cols-5 px-2 pt-1.5 pb-2">
         {ITEMS.map(({ href, label, icon: Icon, match }) => {
-          const active = match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
+          const target = href === "/monthly" ? `/monthly/${month}` : href;
+          const active = going ? going === target : match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
           return (
             <li key={href}>
               <Link
-                href={href === "/monthly" ? `/monthly/${month}` : href}
+                href={target}
+                prefetch={quiet && pathname !== target ? true : null}
+                onClick={(event) => {
+                  if (pathname !== target && staysHere(event)) setGoing({ group: "tabs", href: target });
+                }}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex min-h-[52px] flex-col items-center justify-center gap-1 text-[11px] no-underline",

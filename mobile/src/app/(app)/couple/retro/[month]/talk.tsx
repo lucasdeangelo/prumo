@@ -2,7 +2,7 @@ import { formatBRL } from "@domain/money";
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 
-import { useAction } from "@/lib/query";
+import { useAction, useTaps } from "@/lib/query";
 import { Button, Card, EmptyState, Label, Notice, PageHeader, Pill, TextLink, Txt } from "@/ui/kit";
 import { Screen } from "@/ui/screen";
 import { ShareImageButton } from "@/ui/share-image";
@@ -19,7 +19,7 @@ export default function Talk() {
 }
 
 function TalkView({ d }: { d: RetroData }) {
-  const mark = useAction("markRetroPoint");
+  const mark = useTaps("markRetroPoint");
   const finish = useAction("finishRetro");
   const marked = new Set(d.marked);
   const shareLines = [
@@ -40,7 +40,7 @@ function TalkView({ d }: { d: RetroData }) {
           <Card key={point.key} style={{ gap: 8 }}>
             <Txt size={15} weight="medium">{point.title}</Txt>
             <Txt size={14} color={colors.mutedForeground}>{point.body}</Txt>
-            {marked.has(point.key) ? <Pill bg={colors.secondary} color={colors.secondaryForeground}>Conversamos</Pill> : <TextLink onPress={() => mark.run({ month: d.month, key: point.key })}>{mark.pending ? "…" : "Marcar como conversado"}</TextLink>}
+            {marked.has(point.key) || mark.tapped(point.key) ? <Pill bg={colors.secondary} color={colors.secondaryForeground}>Conversamos</Pill> : <TextLink onPress={() => mark.tap(point.key, "done", { month: d.month, key: point.key })}>Marcar como conversado</TextLink>}
           </Card>
         ))}
       </View>

@@ -4,8 +4,9 @@ import { IconLink, PageHeader, SectionHeader } from "@/components/app/bits";
 import { SpaceSwitcher } from "@/components/app/couple";
 import { HideValuesToggle } from "@/components/app/hide-values";
 import { PlusIcon } from "@/components/app/icons";
+import { PickLink } from "@/components/app/pick-link";
 import { KindIcon } from "@/components/app/planning-art";
-import { CheckButton, Cost, crewOf, listBox, Responsible } from "@/components/app/planning-bits";
+import { CheckButton, Cost, crewOf, DONE_TITLE, listBox, Responsible } from "@/components/app/planning-bits";
 import { NextUp, PlanningCard } from "@/components/app/planning-cards";
 import { goalsOverview } from "@/lib/application/couple-data";
 import { loadPlannings } from "@/lib/application/planning";
@@ -56,14 +57,17 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
       {plannings.length > 0 ? (
         <nav aria-label="Filtrar planejamentos" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
           {chips.filter((c) => c.count > 0 || c.key === "" || c.active).map((c) => (
-            <Link
+            <PickLink
               key={c.key}
+              group="plans"
+              active={c.active}
               href={c.key ? `/plans?tipo=${c.key}` : "/plans"}
-              aria-current={c.active ? "page" : undefined}
-              className={cn("inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[13px] font-medium no-underline", c.active ? "border-foreground bg-foreground text-background hover:text-background" : "border-border bg-card text-foreground hover:text-foreground")}
+              className="inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[13px] font-medium no-underline"
+              on="border-foreground bg-foreground text-background hover:text-background"
+              off="border-border bg-card text-foreground hover:text-foreground"
             >
               {c.label} · {c.count}
-            </Link>
+            </PickLink>
           ))}
         </nav>
       ) : null}
@@ -88,12 +92,12 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
               const cost = payment ? { cents: payment.amount_cents, estimated: false } : itemCost(item);
               const late = dueOn < today;
               return (
-                <li key={`${item.id}${payment?.id ?? ""}`} className="flex items-center gap-2 px-4 py-2.5">
+                <li key={`${item.id}${payment?.id ?? ""}`} className="group/row flex items-center gap-2 px-4 py-2.5">
                   {/* An instalment is paid on its item, where who paid is recorded. */}
                   {payment ? <span className="mr-1.5 flex size-6 shrink-0 items-center justify-center text-muted-foreground"><KindIcon kind={planning.kind} className="size-5" /></span> : <CheckButton of="item" id={item.id} done={false} label={item.title} />}
                   <Link href={`/plans/${planning.id}/items/${item.id}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-foreground no-underline hover:text-foreground">
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-medium leading-snug">{payment ? `Pagar ${payment.label} · ${item.title}` : item.title}</span>
+                      <span className={cn("block text-[15px] font-medium leading-snug", DONE_TITLE)}>{payment ? `Pagar ${payment.label} · ${item.title}` : item.title}</span>
                       <span className="block text-[13px] text-muted-foreground">
                         <span className={late ? "text-danger" : undefined}>{late ? "venceu" : payment ? "vence" : "até"} {formatDayShort(dueOn)}</span> · {planning.name}
                         {!payment && item.quotes.length > 0 ? ` · ${item.quotes.length} ${item.quotes.length === 1 ? "orçamento" : "orçamentos"}` : ""}

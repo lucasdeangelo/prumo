@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 
-import { useAction } from "@/lib/query";
+import { useAction, useTaps } from "@/lib/query";
 import { tagOptions, useFields } from "@/ui/forms";
 import { TrashIcon } from "@/ui/icons";
 import { TagDot } from "@/ui/finance";
@@ -19,7 +19,8 @@ export default function Tags() {
 }
 
 function TagsView({ d }: { d: Data }) {
-  const remove = useAction("deleteRule");
+  const remove = useTaps("deleteRule");
+  const rules = d.rules.filter((rule) => !remove.tapped(rule.id));
   const tagById = new Map(d.tags.map((t) => [t.id, t]));
   return (
     <>
@@ -37,16 +38,16 @@ function TagsView({ d }: { d: Data }) {
       </Card>
 
       <Card>
-        <CardTitle>Regras ({d.rules.length})</CardTitle>
-        {d.rules.length > 0 ? (
+        <CardTitle>Regras ({rules.length})</CardTitle>
+        {rules.length > 0 ? (
           <View style={{ marginBottom: 16 }}>
-            {d.rules.map((rule, i) => {
+            {rules.map((rule, i) => {
               const tag = tagById.get(rule.tag_id);
               return (
                 <Row key={rule.id} gap={8} style={{ paddingVertical: 4, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
                   <Txt size={14} numberOfLines={1} style={{ flex: 1 }}><Txt size={14} color={colors.mutedForeground}>{TYPE_LABEL[rule.pattern_type]}</Txt> “{rule.pattern}”</Txt>
                   <Row gap={6}><TagDot color={tag?.color} /><Txt size={14}>{tag?.name}</Txt></Row>
-                  <Pressable accessibilityLabel={`Remover regra ${rule.pattern}`} disabled={remove.pending} onPress={() => remove.run({ id: rule.id })} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? colors.muted : "transparent" })}>
+                  <Pressable accessibilityLabel={`Remover regra ${rule.pattern}`} onPress={() => remove.tap(rule.id, "gone", { id: rule.id })} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? colors.muted : "transparent" })}>
                     <TrashIcon size={16} color={colors.mutedForeground} />
                   </Pressable>
                 </Row>

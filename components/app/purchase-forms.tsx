@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import {
   addItemAction,
@@ -15,6 +15,7 @@ import {
   updatePlanAction,
   type FormState,
 } from "@/app/(app)/purchases/actions";
+import { SaveForm, useSave } from "@/components/app/save-form";
 import { Field, FormMessage, Input, Segmented, Select, SubmitButton } from "@/components/ui/form";
 import { centsToInput, formatBRL, parseBRL } from "@/lib/domain/money";
 import { PLAN_KIND_HINT, PLAN_KIND_ONE, PLAN_KINDS, readyMonth, WEEKDAY_LABEL, type PlanKind } from "@/lib/domain/purchases";
@@ -51,7 +52,7 @@ export type PlanDefaults = {
 /** Novo plano / Editar plano. The kind decides which fields matter. */
 export function PlanForm({ partnerName, defaultSpace, today, defaults = {}, savedCents = 0 }: { partnerName?: string | null; defaultSpace: "meu" | "nosso"; today: string; defaults?: PlanDefaults; savedCents?: number }) {
   const editing = Boolean(defaults.id);
-  const [state, action] = useActionState<FormState, FormData>(editing ? updatePlanAction : createPlanAction, undefined);
+  const [state, action] = useSave<FormState>(editing ? updatePlanAction : createPlanAction);
   const [kind, setKind] = useState<PlanKind>(defaults.kind ?? "big");
   const [mode, setMode] = useState<"product" | "type">(defaults.mode ?? "product");
   const [budget, setBudget] = useState(defaults.budgetCents ? centsToInput(defaults.budgetCents) : defaults.link?.priceCents ? centsToInput(defaults.link.priceCents) : "");
@@ -61,7 +62,7 @@ export function PlanForm({ partnerName, defaultSpace, today, defaults = {}, save
   const ready = kind === "big" && budgetCents && savingCents ? readyMonth(budgetCents - savedCents, savingCents, today) : null;
 
   return (
-    <form action={action} className="grid gap-5">
+    <SaveForm state={state} action={action} className="grid gap-5">
       {editing ? <input type="hidden" name="id" value={defaults.id} /> : null}
       {editing ? (
         <input type="hidden" name="kind" value={kind} />
@@ -164,8 +165,8 @@ export function PlanForm({ partnerName, defaultSpace, today, defaults = {}, save
       {!editing && partnerName ? <SpaceChoice partnerName={partnerName} defaultSpace={defaultSpace} /> : <input type="hidden" name="space" value={defaultSpace} />}
 
       <FormMessage state={state} />
-      <SubmitButton pendingText={editing ? "Salvando…" : "Criando…"} className="w-full">{editing ? "Salvar plano" : "Criar plano"}</SubmitButton>
-    </form>
+      <SubmitButton goes="inner" pendingText={editing ? "Salvando…" : "Criando…"} className="w-full">{editing ? "Salvar plano" : "Criar plano"}</SubmitButton>
+    </SaveForm>
   );
 }
 
@@ -173,12 +174,12 @@ export type LinkTarget = { id: string; name: string; mode: "product" | "type"; k
 
 /** "Salvar link": check what the page said, then pick the plan. */
 export function SaveLinkForm({ url, title, priceCents, store, image, targets, fetched }: { url: string; title: string | null; priceCents: number | null; store: string; image: string | null; targets: LinkTarget[]; fetched: boolean }) {
-  const [state, action] = useActionState<FormState, FormData>(saveLinkAction, undefined);
+  const [state, action] = useSave<FormState>(saveLinkAction);
   const [target, setTarget] = useState(targets[0]?.id ?? "new");
   const same = targets.filter((t) => t.mode === "product");
   const types = targets.filter((t) => t.mode === "type");
   return (
-    <form action={action} className="grid gap-5">
+    <SaveForm state={state} action={action} className="grid gap-5">
       <input type="hidden" name="url" value={url} />
       <input type="hidden" name="store" value={store} />
       {image ? <input type="hidden" name="image" value={image} /> : null}
@@ -221,15 +222,15 @@ export function SaveLinkForm({ url, title, priceCents, store, image, targets, fe
       </fieldset>
       <p className="text-[13px] text-muted-foreground">O Prumo confere o preço deste link uma vez por dia e avisa quando ele cair.</p>
       <FormMessage state={state} />
-      <SubmitButton className="w-full">{target === "new" ? "Continuar" : `Salvar no plano ${targets.find((t) => t.id === target)?.name ?? ""}`}</SubmitButton>
-    </form>
+      <SubmitButton goes="inner" className="w-full">{target === "new" ? "Continuar" : `Salvar no plano ${targets.find((t) => t.id === target)?.name ?? ""}`}</SubmitButton>
+    </SaveForm>
   );
 }
 
 export function EditLinkForm({ id, title, priceCents, priceNote, details }: { id: string; title: string; priceCents: number | null; priceNote: string | null; details: string | null }) {
-  const [state, action] = useActionState<FormState, FormData>(updateLinkAction, undefined);
+  const [state, action] = useSave<FormState>(updateLinkAction);
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <input type="hidden" name="id" value={id} />
       <Field label="Nome">
         <Input name="title" required maxLength={160} defaultValue={title} />
@@ -246,29 +247,29 @@ export function EditLinkForm({ id, title, priceCents, priceNote, details }: { id
         <Input name="details" maxLength={160} defaultValue={details ?? ""} />
       </Field>
       <FormMessage state={state} />
-      <SubmitButton className="w-full">Salvar</SubmitButton>
-    </form>
+      <SubmitButton goes="inner" className="w-full">Salvar</SubmitButton>
+    </SaveForm>
   );
 }
 
 export function SavingForm({ planId }: { planId: string }) {
-  const [state, action] = useActionState<FormState, FormData>(addSavingAction, undefined);
+  const [state, action] = useSave<FormState>(addSavingAction);
   return (
-    <form action={action} className="grid gap-2">
+    <SaveForm state={state} action={action} className="grid gap-2">
       <input type="hidden" name="planId" value={planId} />
       <div className="flex gap-2">
         <Input name="amount" inputMode="decimal" placeholder="Valor guardado" aria-label="Valor guardado" required className="tabular" />
         <SubmitButton variant="outline" pendingText="…" className="shrink-0">Guardei</SubmitButton>
       </div>
       <FormMessage state={state} />
-    </form>
+    </SaveForm>
   );
 }
 
 export function ReserveForm({ balanceCents, targetCents, monthlyCents }: { balanceCents: number; targetCents: number | null; monthlyCents: number | null }) {
-  const [state, action] = useActionState<FormState, FormData>(saveReserveAction, undefined);
+  const [state, action] = useSave<FormState>(saveReserveAction);
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <Field label="Quanto já tem guardado">
         <Input name="balance" inputMode="decimal" defaultValue={balanceCents ? centsToInput(balanceCents) : ""} placeholder="0,00" className="tabular" />
       </Field>
@@ -279,15 +280,15 @@ export function ReserveForm({ balanceCents, targetCents, monthlyCents }: { balan
         <Input name="monthly" inputMode="decimal" defaultValue={monthlyCents ? centsToInput(monthlyCents) : ""} placeholder="0,00" className="tabular" />
       </Field>
       <FormMessage state={state} />
-      <SubmitButton className="w-full">Salvar reserva</SubmitButton>
-    </form>
+      <SubmitButton goes="tab" className="w-full">Salvar reserva</SubmitButton>
+    </SaveForm>
   );
 }
 
 export function ListForm({ kind, partnerName, defaultSpace, plans }: { kind: "market" | "diverse"; partnerName?: string | null; defaultSpace: "meu" | "nosso"; plans: Array<{ id: string; name: string }> }) {
-  const [state, action] = useActionState<FormState, FormData>(createListAction, undefined);
+  const [state, action] = useSave<FormState>(createListAction);
   return (
-    <form action={action} className="grid gap-5">
+    <SaveForm state={state} action={action} className="grid gap-5">
       <input type="hidden" name="kind" value={kind} />
       <Field label="Nome">
         <Input name="name" required maxLength={80} placeholder={kind === "market" ? "Lista do mês · atacado" : "Enxoval da casa nova"} />
@@ -320,21 +321,16 @@ export function ListForm({ kind, partnerName, defaultSpace, plans }: { kind: "ma
         </label>
       ) : null}
       <FormMessage state={state} />
-      <SubmitButton className="w-full">Criar lista</SubmitButton>
-    </form>
+      <SubmitButton goes="inner" className="w-full">Criar lista</SubmitButton>
+    </SaveForm>
   );
 }
 
 export function AddItemForm({ listId, sections, kind }: { listId: string; sections: string[]; kind: "market" | "diverse" }) {
-  const [state, action] = useActionState<FormState, FormData>(addItemAction, undefined);
+  const [state, action] = useSave<FormState>(addItemAction);
   const [more, setMore] = useState(false);
-  const form = useRef<HTMLFormElement>(null);
-  // After an item is added, the field clears for the next one.
-  useEffect(() => {
-    if (state?.ok) form.current?.reset();
-  }, [state]);
   return (
-    <form ref={form} action={action} className="grid gap-2">
+    <SaveForm state={state} action={action} className="grid gap-2">
       <input type="hidden" name="listId" value={listId} />
       <div className="flex gap-2">
         <Input name="name" required maxLength={400} placeholder={kind === "market" ? "Adicionar item (ou vários, separados por vírgula)" : "Adicionar item ou colar link"} aria-label="Novo item" />
@@ -351,18 +347,18 @@ export function AddItemForm({ listId, sections, kind }: { listId: string; sectio
         <button type="button" onClick={() => setMore(true)} className="justify-self-start text-sm font-medium text-primary">+ quantidade, seção e preço</button>
       )}
       <FormMessage state={state} />
-    </form>
+    </SaveForm>
   );
 }
 
 export function RepeatListButton({ listId, label }: { listId: string; label: string }) {
-  const [state, action] = useActionState<FormState, FormData>(repeatListAction, undefined);
+  const [state, action] = useSave<FormState>(repeatListAction);
   return (
-    <form action={action} className="grid gap-2">
+    <SaveForm state={state} action={action} className="grid gap-2">
       <input type="hidden" name="listId" value={listId} />
       <SubmitButton variant="outline" pendingText="Repetindo…" className="w-full">{label}</SubmitButton>
       <FormMessage state={state} />
-    </form>
+    </SaveForm>
   );
 }
 
@@ -370,12 +366,12 @@ export type DebitOption = { id: string; amount_cents: number; transaction_date: 
 
 /** "Ligar débito à lista": pick the debit, decide where each left-out item goes. */
 export function LinkDebitForm({ listId, debits, estimateCents, leftovers, targets }: { listId: string; debits: DebitOption[]; estimateCents: number; leftovers: Array<{ id: string; name: string; estimateCents: number | null }>; targets: Array<{ id: string; name: string }> }) {
-  const [state, action] = useActionState<FormState, FormData>(linkListDebitAction, undefined);
+  const [state, action] = useSave<FormState>(linkListDebitAction);
   const [chosen, setChosen] = useState(debits[0]?.id ?? "");
   const debit = debits.find((d) => d.id === chosen);
   const diff = debit ? debit.amount_cents - estimateCents : null;
   return (
-    <form action={action} className="grid gap-5">
+    <SaveForm state={state} action={action} className="grid gap-5">
       <input type="hidden" name="listId" value={listId} />
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-sm font-medium">{debits.length > 0 ? "É este o débito da compra?" : "Nenhum débito parecido nas últimas semanas."}</legend>
@@ -424,7 +420,7 @@ export function LinkDebitForm({ listId, debits, estimateCents, leftovers, target
 
       <p className="text-[13px] text-muted-foreground">A lista fica salva junto do débito: dá para abrir e ver o que foi comprado.</p>
       <FormMessage state={state} />
-      <SubmitButton className="w-full">Ligar e salvar</SubmitButton>
-    </form>
+      <SubmitButton goes="inner" className="w-full">Ligar e salvar</SubmitButton>
+    </SaveForm>
   );
 }

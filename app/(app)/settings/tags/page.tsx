@@ -1,11 +1,10 @@
-import { Trash2 } from "lucide-react";
-
 import { deleteRuleAction } from "@/app/(app)/actions";
 import Link from "next/link";
 
 import { PageHeader, TagDot } from "@/components/app/bits";
 import { getHousehold } from "@/lib/application/household";
 import { RuleForm, TagForm } from "@/components/app/forms";
+import { TapRemove } from "@/components/app/tap";
 import { Card, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/session";
 import { listRules, listTags } from "@/lib/repositories/reads";
@@ -50,12 +49,7 @@ export default async function TagsPage() {
                     <span className="text-muted-foreground">{TYPE_LABEL[rule.pattern_type]}</span> “{rule.pattern}”
                   </span>
                   <span className="flex items-center gap-1.5"><TagDot color={tag?.color} />{tag?.name}</span>
-                  <form action={deleteRuleAction}>
-                    <input type="hidden" name="id" value={rule.id} />
-                    <button type="submit" aria-label={`Remover regra ${rule.pattern}`} className="flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted">
-                      <Trash2 aria-hidden="true" className="size-4" />
-                    </button>
-                  </form>
+                  <TapRemove action={deleteRuleAction} id={rule.id} label={`Remover regra ${rule.pattern}`} className="size-10 rounded-lg" />
                 </li>
               );
             })}

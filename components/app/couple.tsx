@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { setSpaceAction } from "@/app/(app)/couple-actions";
 import { HideValuesToggle } from "@/components/app/hide-values";
+import { SpaceTabs } from "@/components/app/space-tabs";
 import { formatBRL } from "@/lib/domain/money";
 import { cn } from "@/lib/utils";
 
@@ -53,24 +54,7 @@ export function SpaceSwitcher({ space, me, partner, returnTo, hideValues, traili
     <div className="flex flex-col gap-2">
       <form action={setSpaceAction} className="flex items-center gap-3">
         <input type="hidden" name="returnTo" value={returnTo} />
-        <div className="grid flex-1 grid-cols-2 gap-1 rounded-full bg-muted p-1" role="group" aria-label="Espaço">
-          {(["meu", "nosso"] as const).map((value) => {
-            const active = value === space;
-            return (
-              <button
-                key={value}
-                type="submit"
-                name="space"
-                value={value}
-                aria-pressed={active}
-                className={cn("min-h-10 rounded-full text-sm font-medium transition", active ? "bg-card font-semibold shadow-[0_1px_3px_rgba(18,21,18,0.1)]" : "text-muted-foreground hover:text-foreground")}
-                style={active ? { color: spaceColor(value, me.color) } : undefined}
-              >
-                {value === "meu" ? "Meu" : "Nosso"}
-              </button>
-            );
-          })}
-        </div>
+        <SpaceTabs space={space} colors={{ meu: spaceColor("meu", me.color), nosso: spaceColor("nosso", me.color) }} />
         {profileHref ? (
           <Link
             href={profileHref}

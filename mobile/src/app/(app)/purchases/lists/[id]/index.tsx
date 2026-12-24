@@ -3,7 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { useAction } from "@/lib/query";
+import { useAction, useTaps } from "@/lib/query";
 import { Avatar } from "@/ui/finance";
 import { CheckIcon, XIcon } from "@/ui/icons";
 import { Button, Card, Chip, Flex, FormMessage, HideValuesButton, Input, Label, ListGroup, Muted, PageHeader, Press, Row, SectionHeader, Txt } from "@/ui/kit";
@@ -55,8 +55,8 @@ export default function ShoppingList() {
 }
 
 function MarketView({ d }: { d: Data }) {
-  const status = useAction("itemStatus");
-  const remove = useAction("removeItem");
+  const status = useTaps("itemStatus");
+  const remove = useTaps("removeItem");
   const repeat = useAction("repeatList");
   const t = d.totals;
   const over = d.plan?.budgetCents ? t.estimateCents - d.plan.budgetCents : null;
@@ -94,16 +94,16 @@ function MarketView({ d }: { d: Data }) {
         <View key={section || "-"} style={{ gap: 8 }}>
           <SectionHeader title={<Txt size={16} weight="semibold">{section || "Outros"} <Txt size={16} color={colors.mutedForeground}>· {group.filter((i) => i.status !== "todo").length} de {group.length}</Txt></Txt>} />
           <ListGroup>
-            {group.map((item) => {
-              const inCart = item.status !== "todo";
+            {group.filter((item) => !remove.tapped(item.id)).map((item) => {
+              const inCart = (status.tapped(item.id) ?? item.status) !== "todo";
               return (
                 <Row key={item.id} gap={8} style={{ paddingHorizontal: 8, paddingVertical: 4, minHeight: 52 }}>
                   <Pressable
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: inCart, disabled: !d.open }}
                     accessibilityLabel={inCart ? `Tirar ${item.name} do carrinho` : `Pôr ${item.name} no carrinho`}
-                    disabled={!d.open || status.pending}
-                    onPress={() => status.run({ id: item.id, status: inCart ? "todo" : "cart" })}
+                    disabled={!d.open}
+                    onPress={() => status.tap(item.id, inCart ? "todo" : "cart", { id: item.id, status: inCart ? "todo" : "cart" })}
                     style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
                   >
                     <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: inCart ? colors.primary : colors.border, backgroundColor: inCart ? colors.primary : colors.card, alignItems: "center", justifyContent: "center" }}>
@@ -117,7 +117,7 @@ function MarketView({ d }: { d: Data }) {
                   {item.buyer ? <Avatar person={item.buyer} size={22} /> : null}
                   {item.cents ? <Txt size={14} tabular color={colors.mutedForeground}>{formatBRL(item.cents)}</Txt> : null}
                   {d.open ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={`Remover ${item.name}`} disabled={remove.pending} onPress={() => remove.run({ id: item.id })} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Remover ${item.name}`} onPress={() => remove.tap(item.id, "gone", { id: item.id })} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
                       <XIcon size={16} color={colors.mutedForeground} />
                     </Pressable>
                   ) : null}
@@ -142,7 +142,8 @@ function MarketView({ d }: { d: Data }) {
 function DiverseView({ d }: { d: Data }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("todos");
   const match = FILTERS.find((x) => x.key === filter)!.match;
-  const shown = d.items.filter(match);
+  const remove = useTaps("removeItem");
+  const shown = d.items.filter(match).filter((i) => !remove.tapped(i.id));
   const t = d.totals;
   return (
     <>
@@ -183,7 +184,7 @@ function DiverseView({ d }: { d: Data }) {
         return (
           <View key={section || "-"} style={{ gap: 8 }}>
             <SectionHeader title={<Txt size={16} weight="semibold">{section || "Outros"} <Txt size={16} color={colors.mutedForeground}>· {all.filter((i) => i.status !== "todo").length} de {all.length}</Txt></Txt>} />
-            <ListGroup>{group.map((item) => <DiverseRow key={item.id} item={item} />)}</ListGroup>
+            <ListGroup>{group.map((item) => <DiverseRow key={item.id} item={item} onRemove={() => remove.tap(item.id, "gone", { id: item.id })} />)}</ListGroup>
           </View>
         );
       })}
@@ -192,12 +193,14 @@ function DiverseView({ d }: { d: Data }) {
   );
 }
 
-function DiverseRow({ item }: { item: Item }) {
+function DiverseRow({ item: saved, onRemove }: { item: Item; onRemove: () => void }) {
   const [open, setOpen] = useState(false);
   const [price, setPrice] = useState("");
   const [note, setNote] = useState("");
-  const status = useAction("itemStatus");
-  const remove = useAction("removeItem");
+  const taps = useTaps("itemStatus");
+  const tapped = taps.tapped("status") as Item["status"] | undefined;
+  const item: Item = tapped ? { ...saved, status: tapped, detail: "", buyer: null } : saved;
+  const set = (status: Item["status"], extra = {}) => taps.tap("status", status, { id: item.id, status, ...extra });
   const label = item.status === "bought" ? "Comprado" : item.status === "gift" ? "Presente" : "Falta";
   return (
     <View>
@@ -221,17 +224,17 @@ function DiverseRow({ item }: { item: Item }) {
             <>
               <Row gap={8}>
                 <View style={{ flex: 1 }}><Input value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="Quanto pagou (opcional)" accessibilityLabel="Quanto pagou" /></View>
-                <Button full={false} pending={status.pending} pendingText="…" onPress={() => status.run({ id: item.id, status: "bought", price })}>Comprei</Button>
+                <Button full={false} onPress={() => set("bought", { price })}>Comprei</Button>
               </Row>
               <Row gap={8}>
                 <View style={{ flex: 1 }}><Input value={note} onChangeText={setNote} maxLength={80} placeholder="De quem? (opcional)" accessibilityLabel="De quem foi o presente" /></View>
-                <Button full={false} variant="outline" pending={status.pending} pendingText="…" onPress={() => status.run({ id: item.id, status: "gift", note })}>Ganhamos</Button>
+                <Button full={false} variant="outline" onPress={() => set("gift", { note })}>Ganhamos</Button>
               </Row>
             </>
           ) : (
-            <Button variant="outline" pending={status.pending} pendingText="…" onPress={() => status.run({ id: item.id, status: "todo" })}>Voltar para “falta”</Button>
+            <Button variant="outline" onPress={() => set("todo")}>Voltar para “falta”</Button>
           )}
-          <Button variant="ghost" color={colors.danger} pending={remove.pending} pendingText="…" onPress={() => remove.run({ id: item.id })}>Remover item</Button>
+          <Button variant="ghost" color={colors.danger} onPress={onRemove}>Remover item</Button>
         </View>
       ) : null}
     </View>

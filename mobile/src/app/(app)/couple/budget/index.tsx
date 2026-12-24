@@ -3,7 +3,7 @@ import { formatBRL } from "@domain/money";
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 
-import { useAction } from "@/lib/query";
+import { useAction, useTaps } from "@/lib/query";
 import { BudgetBar, SpaceChip, UpdatedAt } from "@/ui/finance";
 import { Button, Card, EmptyState, Label, Notice, PageHeader, Row, TextLink, ToggleRow, Txt, go } from "@/ui/kit";
 import { Screen } from "@/ui/screen";
@@ -31,7 +31,8 @@ export default function Budget() {
 
 function BudgetView({ d, sent }: { d: Data; sent: boolean }) {
   const decide = useAction("decideProposal");
-  const alerts = useAction("toggleBudgetAlerts");
+  const alerts = useTaps("toggleBudgetAlerts");
+  const alertsOn = alerts.tapped("alerts") ? alerts.tapped("alerts") === "1" : d.budgetAlerts;
   const o = d.overview;
   return (
     <>
@@ -110,7 +111,7 @@ function BudgetView({ d, sent }: { d: Data; sent: boolean }) {
             ))}
           </View>
 
-          <ToggleRow title="Avisar os dois em 80% e 100%" body="Uma notificação por categoria, sem repetir" on={d.budgetAlerts} disabled={alerts.pending} onPress={() => alerts.run({ enabled: d.budgetAlerts ? "0" : "1" })} />
+          <ToggleRow title="Avisar os dois em 80% e 100%" body="Uma notificação por categoria, sem repetir" on={alertsOn} onPress={() => alerts.tap("alerts", alertsOn ? "0" : "1", { enabled: alertsOn ? "0" : "1" })} />
           <Txt size={13} color={colors.mutedForeground} center>Entra aqui só o que está marcado como Nosso. Gastos do espaço Meu não contam.</Txt>
         </>
       )}

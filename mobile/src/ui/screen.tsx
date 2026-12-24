@@ -4,7 +4,7 @@ import { Animated, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, S
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ApiError } from "@/lib/api";
-import { useScreen } from "@/lib/query";
+import { ScreenPath, useScreen } from "@/lib/query";
 
 import { Button, EmptyState, PageHeader, Stack } from "./kit";
 import { colors } from "./theme";
@@ -12,7 +12,7 @@ import { colors } from "./theme";
 /** Space under the content for the bottom bar and the "+" button (the web's pb-[9rem]). */
 export const BOTTOM_SPACE = 144;
 
-/** Shown at once while a screen loads its data, so a tap never feels ignored (app/(app)/loading.tsx). */
+/** Shown at once while a screen loads its data, so a tap never feels ignored (the web's components/app/outline.tsx). */
 export function Skeleton() {
   const [pulse] = useState(() => new Animated.Value(0.55));
   useEffect(() => {
@@ -67,7 +67,11 @@ export function Screen<T>({ path, children, gap, keyboard, fallbackBack }: { pat
   };
 
   if (query.data !== undefined) {
-    return <Page gap={gap} keyboard={keyboard} onRefresh={refresh} refreshing={pulled && fetching}>{children(query.data)}</Page>;
+    return (
+      <ScreenPath.Provider value={path}>
+        <Page gap={gap} keyboard={keyboard} onRefresh={refresh} refreshing={pulled && fetching}>{children(query.data)}</Page>
+      </ScreenPath.Provider>
+    );
   }
   if (query.error && !(query.error instanceof Error && query.error.message.startsWith("redirect"))) {
     const notFound = query.error instanceof ApiError && query.error.status === 404;

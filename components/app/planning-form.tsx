@@ -4,34 +4,21 @@
 import * as React from "react";
 
 import type { FormState } from "@/app/(app)/plans/actions";
-import { FormMessage } from "@/components/ui/form";
+import { SaveForm, useSave } from "@/components/app/save-form";
+import { FormMessage, SubmitButton } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 
 export type FormAction = (state: FormState, formData: FormData) => Promise<FormState>;
 
-/**
- * Form over a server action that keeps what was typed when the answer is an error (React empties a
- * form after its action). `clearOnOk` empties it after a success, for the "add another" forms.
- */
+/** Form over a server action, message included. `clearOnOk` empties it after a success, for the "add another" forms. */
 export function ActionForm({ action, hidden, clearOnOk, className, children }: { action: FormAction; hidden?: Record<string, string | undefined>; clearOnOk?: boolean; className?: string; children: React.ReactNode }) {
-  const [state, run] = React.useActionState<FormState, FormData>(action, undefined);
-  const form = React.useRef<HTMLFormElement>(null);
-  React.useEffect(() => {
-    if (clearOnOk && state?.ok) form.current?.reset();
-  }, [clearOnOk, state]);
-
-  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    React.startTransition(() => run(data));
-  }
-
+  const [state, run] = useSave<FormState>(action);
   return (
-    <form ref={form} action={run} onSubmit={onSubmit} className={cn("grid gap-4", className)}>
+    <SaveForm state={state} action={run} keep={!clearOnOk} className={cn("grid gap-4", className)}>
       {Object.entries(hidden ?? {}).map(([name, value]) => (value ? <input key={name} type="hidden" name={name} value={value} /> : null))}
       {children}
       <FormMessage state={state} />
-    </form>
+    </SaveForm>
   );
 }
 
@@ -73,7 +60,7 @@ export function ConfirmDelete({ action, hidden, label, question, className }: { 
       {Object.entries(hidden).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
       <p className="text-[14px] text-danger">{question}</p>
       <div className="flex gap-4">
-        <button type="submit" className="min-h-11 text-sm font-semibold text-danger">Apagar</button>
+        <SubmitButton goes="inner" variant="ghost" pendingText="Apagando…" className="px-0 text-sm font-semibold text-danger hover:text-danger">Apagar</SubmitButton>
         <button type="button" onClick={() => setAsking(false)} className="min-h-11 text-sm font-medium text-foreground">Cancelar</button>
       </div>
     </form>

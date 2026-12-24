@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -17,6 +16,7 @@ import {
 } from "@/lib/application/household";
 import { createPrivacyRule, deletePrivacyRule, setAccountVisibility, setSurprise, setTransactionPrivacy } from "@/lib/application/privacy";
 import { DomainError } from "@/lib/application/transactions";
+import { changed, changedTo } from "@/lib/changed";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseBRL } from "@/lib/domain/money";
 import { normalizePixKey } from "@/lib/domain/pix";
@@ -62,7 +62,7 @@ export async function joinHouseholdAction(_: ActionState, formData: FormData): P
   } catch (error) {
     return { error: friendly(error) };
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect("/couple?entrou=1");
 }
 
@@ -70,7 +70,7 @@ export async function leaveHouseholdAction() {
   const { user } = await requireUser();
   await leaveHousehold(user.id);
   (await cookies()).set(SPACE_COOKIE, "meu", { path: "/" });
-  revalidatePath("/", "layout");
+  changed();
   redirect("/settings");
 }
 
@@ -91,7 +91,7 @@ export async function updateMemberAction(_: ActionState, formData: FormData): Pr
   } catch (error) {
     return { error: friendly(error) };
   }
-  revalidatePath("/", "layout");
+  changed();
   return { ok: "Salvo." };
 }
 
@@ -104,7 +104,7 @@ export async function decideProposalAction(formData: FormData) {
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect(safePath(formData.get("returnTo"), "/couple"));
 }
 
@@ -117,7 +117,7 @@ export async function proposeSplitAction(formData: FormData) {
     .filter(Boolean)
     .map((category) => ({ category, method: "equal" }));
   await propose(user.id, "split", { defaultSplit, rules });
-  revalidatePath("/", "layout");
+  changed();
   redirect("/couple");
 }
 
@@ -129,8 +129,7 @@ export async function setVisibilityAction(formData: FormData) {
   const { user } = await requireUser();
   const parsed = z.object({ accountId: z.uuid(), visibility: visibilityValue }).safeParse({ accountId: formData.get("accountId"), visibility: formData.get("visibility") });
   if (parsed.success) await setAccountVisibility(user.id, parsed.data.accountId, parsed.data.visibility);
-  revalidatePath("/", "layout");
-  redirect(safePath(formData.get("returnTo"), "/privacy/visibility"));
+  changedTo(formData, safePath(formData.get("returnTo"), "/privacy/visibility"));
 }
 
 export async function setPartnerCardAction(formData: FormData) {
@@ -143,7 +142,7 @@ export async function setPartnerCardAction(formData: FormData) {
       await createAdminClient().from("transactions").update({ scope: "partner" }).eq("user_id", user.id).eq("account_id", accountId.data).eq("card_last4", last4).eq("scope", "mine");
     }
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect("/privacy/visibility");
 }
 
@@ -165,8 +164,7 @@ export async function txPrivacyAction(formData: FormData) {
       if (!(error instanceof DomainError)) throw error;
     }
   }
-  revalidatePath("/", "layout");
-  redirect(safePath(formData.get("returnTo"), "/monthly"));
+  changedTo(formData, safePath(formData.get("returnTo"), "/monthly"));
 }
 
 export async function surpriseAction(_: ActionState, formData: FormData): Promise<ActionState> {
@@ -180,7 +178,7 @@ export async function surpriseAction(_: ActionState, formData: FormData): Promis
   } catch (error) {
     return { error: friendly(error) };
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect(`/transactions/${id.data}`);
 }
 
@@ -188,8 +186,7 @@ export async function clearSurpriseAction(formData: FormData) {
   const { user } = await requireUser();
   const id = z.uuid().parse(formData.get("id"));
   await setSurprise(user.id, id, null, false);
-  revalidatePath("/", "layout");
-  redirect(`/transactions/${id}`);
+  changedTo(formData, `/transactions/${id}`);
 }
 
 export async function createPrivacyRuleAction(_: ActionState, formData: FormData): Promise<ActionState> {
@@ -214,12 +211,12 @@ export async function createPrivacyRuleAction(_: ActionState, formData: FormData
   } catch (error) {
     return { error: friendly(error) };
   }
-  revalidatePath("/", "layout");
+  changed();
   return { ok: "Regra criada." };
 }
 
 export async function deletePrivacyRuleAction(formData: FormData) {
   const { user } = await requireUser();
   await deletePrivacyRule(user.id, z.uuid().parse(formData.get("id")));
-  revalidatePath("/privacy/rules");
+  changed(formData);
 }

@@ -7,6 +7,7 @@ import { AuthorizeButton, InitialSync, OpenMeuPluggy } from "@/components/app/co
 import { VisibilitySegment } from "@/components/app/visibility-segment";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/app/money";
+import { TapSwitch } from "@/components/app/tap";
 import { requireUser } from "@/lib/auth/session";
 import { loadAccounts } from "@/lib/application/couple-data";
 import { getHousehold } from "@/lib/application/household";
@@ -245,13 +246,7 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
                     {!a.import_enabled ? " · não importar" : ""}
                   </span>
                 </span>
-                <form action={setImportAction}>
-                  <input type="hidden" name="accountId" value={a.id} />
-                  <input type="hidden" name="returnTo" value={`/connect?step=6&item=${item}`} />
-                  <button type="submit" name="import" value={a.import_enabled ? "0" : "1"} aria-label={a.import_enabled ? `Não importar ${a.name}` : `Importar ${a.name}`} className={cn("flex h-6 w-10 items-center rounded-full p-0.5", a.import_enabled ? "justify-end bg-primary" : "justify-start bg-[#cdd0ca]")}>
-                    <span className="size-5 rounded-full bg-white" />
-                  </button>
-                </form>
+                <TapSwitch action={setImportAction} fields={{ accountId: a.id, returnTo: `/connect?step=6&item=${item}` }} name="import" on={a.import_enabled} label={[`Importar ${a.name}`, `Não importar ${a.name}`]} />
               </div>
               {a.import_enabled && household?.partner ? <VisibilitySegment accountId={a.id} value={a.visibility} returnTo={`/connect?step=6&item=${item}`} accountName={a.name} /> : null}
             </li>

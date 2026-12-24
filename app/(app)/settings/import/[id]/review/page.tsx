@@ -1,6 +1,7 @@
 import { importRulesAction } from "@/app/(app)/settings/import/actions";
 import { ReviewForm, Steps, StepHeader } from "@/components/app/import-forms";
 import { Money } from "@/components/app/money";
+import { TapSwitch } from "@/components/app/tap";
 import { importReview } from "@/lib/mobile/screens/imports";
 import { cn } from "@/lib/utils";
 
@@ -37,20 +38,7 @@ export default async function ImportReviewPage({ params }: { params: Promise<{ i
         {t.endCents !== null ? <Line label="Saldo final" strong><Money cents={t.endCents} /></Line> : null}
         <p className={cn("pb-2.5 text-xs", t.consistent === false ? "text-warning" : "text-muted-foreground")}>{note}</p>
       </section>
-      <form action={importRulesAction}>
-        <input type="hidden" name="id" value={d.id} />
-        <input type="hidden" name="on" value={d.applyRules ? "false" : "true"} />
-        <button type="submit" className="flex min-h-11 w-full items-center justify-between gap-3 px-1 text-left">
-          <span>
-            <span className="block text-[13px] font-medium">Aplicar suas regras de categoria</span>
-            <span className="block text-xs text-muted-foreground">As mesmas de Tags e regras</span>
-          </span>
-          <span aria-hidden="true" className={cn("flex h-6 w-10 shrink-0 items-center rounded-full p-0.5", d.applyRules ? "justify-end bg-primary" : "justify-start bg-[#cdd0ca]")}>
-            <span className="size-5 rounded-full bg-white" />
-          </span>
-          <span className="sr-only">{d.applyRules ? "Ligado" : "Desligado"}</span>
-        </button>
-      </form>
+      <TapSwitch action={importRulesAction} fields={{ id: d.id }} name="on" values={["false", "true"]} on={d.applyRules} title="Aplicar suas regras de categoria" hint="As mesmas de Tags e regras" className="min-h-11 px-1" />
     </>
   );
 

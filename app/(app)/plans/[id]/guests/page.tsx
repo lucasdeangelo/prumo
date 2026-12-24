@@ -1,11 +1,11 @@
 import { deleteGuestAction, guestStatusAction } from "@/app/(app)/plans/actions";
 import { openPlanning } from "@/app/(app)/plans/load";
 import { PageHeader } from "@/components/app/bits";
-import { AddRow, RemoveButton } from "@/components/app/planning-attach";
+import { AddRow } from "@/components/app/planning-attach";
 import { emptyBox, listBox } from "@/components/app/planning-bits";
 import { GuestForm } from "@/components/app/planning-forms";
+import { TapForm, TapOption, TapRemove } from "@/components/app/tap";
 import { guestCounts } from "@/lib/domain/planning";
-import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Convidados · Prumo" };
 
@@ -26,17 +26,13 @@ export default async function PlanningGuestsPage({ params }: { params: Promise<{
                   {g.name}
                   {g.people > 1 ? <span className="font-normal text-muted-foreground"> · {g.people} pessoas</span> : null}
                 </span>
-                <RemoveButton action={deleteGuestAction} id={g.id} label={`Tirar ${g.name} da lista`} />
+                <TapRemove action={deleteGuestAction} id={g.id} label={`Tirar ${g.name} da lista`} />
               </div>
-              <div role="group" aria-label={`Resposta de ${g.name}`} className="flex flex-wrap gap-1.5 pb-1">
+              <TapForm action={guestStatusAction} fields={{ id: g.id }} aria-label={`Resposta de ${g.name}`} className="flex flex-wrap gap-1.5 pb-1">
                 {ANSWERS.map(([status, label]) => (
-                  <form key={status} action={guestStatusAction}>
-                    <input type="hidden" name="id" value={g.id} />
-                    <input type="hidden" name="status" value={status} />
-                    <button type="submit" aria-pressed={g.status === status} className={cn("min-h-11 rounded-full border px-3.5 text-[13px] font-medium", g.status === status ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:border-foreground")}>{label}</button>
-                  </form>
+                  <TapOption key={status} name="status" value={status} current={g.status} className="min-h-11 rounded-full border px-3.5 text-[13px] font-medium" on="border-foreground bg-foreground text-background" off="border-border bg-card hover:border-foreground">{label}</TapOption>
                 ))}
-              </div>
+              </TapForm>
             </li>
           ))}
         </ul>

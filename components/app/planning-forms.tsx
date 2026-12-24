@@ -50,7 +50,7 @@ export function EditPlanningForm({ planning, goals, lists }: { planning: Plannin
           {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
         </Select>
       </Field>
-      <SubmitButton>Salvar</SubmitButton>
+      <SubmitButton goes="inner">Salvar</SubmitButton>
     </ActionForm>
   );
 }
@@ -92,7 +92,7 @@ export function StopForm({ planningId, day, stop, days }: { planningId: string; 
       <Field label="Reserva"><Input name="reservation" maxLength={80} defaultValue={stop?.reservation ?? ""} placeholder="Reserva para 2 às 12:30" /></Field>
       <Field label="Dica"><Input name="tip" maxLength={160} defaultValue={stop?.tip ?? ""} placeholder="Chegar cedo: a fila cresce depois das 10h" /></Field>
       <Field label="Nota"><Textarea name="note" rows={3} maxLength={500} defaultValue={stop?.note ?? ""} /></Field>
-      <SubmitButton>{stop ? "Salvar" : "Adicionar parada"}</SubmitButton>
+      <SubmitButton goes="inner">{stop ? "Salvar" : "Adicionar parada"}</SubmitButton>
     </ActionForm>
   );
 }
@@ -130,7 +130,7 @@ export function ItemForm({ planningId, item, category, categories, crew }: { pla
       <Field label="Endereço"><Input name="address" maxLength={200} defaultValue={item?.address ?? ""} /></Field>
       <Field label="Sobre o endereço"><Input name="addressNote" maxLength={160} defaultValue={item?.address_note ?? ""} placeholder="Check-in 14:00 · check-out 12:00" /></Field>
       <Field label="Notas"><Textarea name="note" rows={4} maxLength={1000} defaultValue={item?.note ?? ""} /></Field>
-      <SubmitButton>{item ? "Salvar" : "Adicionar item"}</SubmitButton>
+      <SubmitButton goes="inner">{item ? "Salvar" : "Adicionar item"}</SubmitButton>
     </ActionForm>
   );
 }

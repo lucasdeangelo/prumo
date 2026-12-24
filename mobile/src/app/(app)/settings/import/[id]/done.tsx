@@ -2,7 +2,7 @@ import { formatBRL } from "@domain/money";
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 
-import { useAction } from "@/lib/query";
+import { useAction, useTaps } from "@/lib/query";
 import { CheckIcon } from "@/ui/icons";
 import { InfoNote, Line, StepHeader, Steps } from "@/ui/imports";
 import { Button, Stack, ToggleRow, Txt } from "@/ui/kit";
@@ -31,7 +31,8 @@ export default function ImportDone() {
 
 function DoneView({ d }: { d: Data }) {
   const undo = useAction("undoImport");
-  const reminder = useAction("statementReminder");
+  const reminder = useTaps("statementReminder");
+  const reminding = reminder.tapped("on") ? reminder.tapped("on") === "true" : Boolean(d.account?.reminder);
   if (d.status === "undone") {
     return (
       <>
@@ -68,9 +69,8 @@ function DoneView({ d }: { d: Data }) {
         <ToggleRow
           title="Lembrar de importar"
           body="Todo dia 1º, avisamos no WhatsApp para mandar o extrato do mês"
-          on={d.account.reminder}
-          disabled={reminder.pending}
-          onPress={() => reminder.run({ account: d.account!.id, on: d.account!.reminder ? "false" : "true" })}
+          on={reminding}
+          onPress={() => reminder.tap("on", reminding ? "false" : "true", { account: d.account!.id, on: reminding ? "false" : "true" })}
         />
       ) : null}
 

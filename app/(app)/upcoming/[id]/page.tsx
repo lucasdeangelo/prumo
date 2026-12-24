@@ -55,7 +55,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
                         <p className="truncate font-medium">{transactionLabel(c.transaction)}</p>
                         <p className="text-xs text-muted-foreground">{formatDayLabel(c.transaction.transaction_date)} · <Money cents={c.transaction.amount_cents} /></p>
                       </div>
-                      <SubmitButton variant="secondary" pendingText="…">É esta</SubmitButton>
+                      <SubmitButton goes="inner" variant="secondary" pendingText="…">É esta</SubmitButton>
                     </form>
                   </li>
                 ))}
@@ -64,7 +64,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
           ) : null}
           <form action={payBillAction}>
             <input type="hidden" name="id" value={bill.id} />
-            <SubmitButton className="w-full" pendingText="Registrando…">
+            <SubmitButton goes="inner" className="w-full" pendingText="Registrando…">
               {bill.type === "payable" ? "Marcar como paga" : "Marcar como recebida"}
             </SubmitButton>
             <p className="mt-2 text-center text-xs text-muted-foreground">
@@ -73,7 +73,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
           </form>
           <form action={cancelBillAction}>
             <input type="hidden" name="id" value={bill.id} />
-            <SubmitButton variant="ghost" className="w-full text-danger" pendingText="Cancelando…">Cancelar esta conta</SubmitButton>
+            <SubmitButton goes="inner" variant="ghost" className="w-full text-danger" pendingText="Cancelando…">Cancelar esta conta</SubmitButton>
           </form>
         </>
       ) : null}

@@ -64,7 +64,7 @@ export default async function DisconnectPage({ params }: { params: Promise<{ ite
           </Card>
         ) : null}
         <p className="text-[13px] text-muted-foreground">Para encerrar o consentimento com o banco também, revogue no MeuPluggy depois.</p>
-        <SubmitButton className="w-full bg-danger hover:bg-danger/90" pendingText="Desconectando…">Desconectar {group[0].institution}</SubmitButton>
+        <SubmitButton goes="inner" className="w-full bg-danger hover:bg-danger/90" pendingText="Desconectando…">Desconectar {group[0].institution}</SubmitButton>
         <Link href="/settings/connections" className="inline-flex min-h-12 items-center justify-center rounded-full px-6 text-[15px] font-medium text-foreground hover:bg-muted hover:text-foreground">Cancelar</Link>
       </form>
     </div>

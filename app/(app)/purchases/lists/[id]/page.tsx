@@ -6,8 +6,10 @@ import { PageHeader, SectionHeader } from "@/components/app/bits";
 import { Avatar, type Person } from "@/components/app/couple";
 import { HideValuesToggle } from "@/components/app/hide-values";
 import { Money } from "@/components/app/money";
+import { PickLink } from "@/components/app/pick-link";
 import { AddItemForm, RepeatListButton } from "@/components/app/purchase-forms";
-import { Input, SubmitButton } from "@/components/ui/form";
+import { TapButton, TapCheck, TapForm, TapRemove } from "@/components/app/tap";
+import { Input } from "@/components/ui/form";
 import { requireUser } from "@/lib/auth/session";
 import { getList, purchaseCtx, type ListItem } from "@/lib/application/purchases";
 import { DomainError } from "@/lib/application/transactions";
@@ -121,14 +123,17 @@ export default async function ListPage({ params, searchParams }: { params: Promi
 
       <nav className="-mx-5 flex gap-2 overflow-x-auto px-5" aria-label="Filtrar itens">
         {FILTERS.map((x) => (
-          <Link
+          <PickLink
             key={x.key}
+            group="list"
+            active={filter.key === x.key}
             href={x.key === "todos" ? `/purchases/lists/${list.id}` : `/purchases/lists/${list.id}?f=${x.key}`}
-            aria-current={filter.key === x.key ? "page" : undefined}
-            className={cn("inline-flex min-h-9 shrink-0 items-center rounded-[6px] px-3 text-sm no-underline", filter.key === x.key ? "bg-foreground text-white hover:text-white" : "border border-border bg-card text-foreground hover:text-foreground")}
+            className="inline-flex min-h-9 shrink-0 items-center rounded-[6px] px-3 text-sm no-underline"
+            on="bg-foreground text-white hover:text-white"
+            off="border border-border bg-card text-foreground hover:text-foreground"
           >
             {x.label} · {items.filter(x.match).length}
-          </Link>
+          </PickLink>
         ))}
       </nav>
 
@@ -148,33 +153,25 @@ export default async function ListPage({ params, searchParams }: { params: Promi
   );
 }
 
+/** The name follows the checkbox of its row, so it reacts on the tap. */
+const IN_CART = "decoration-border group-has-[[data-check][aria-pressed=true]]/row:text-muted-foreground group-has-[[data-check][aria-pressed=true]]/row:line-through";
+
 function MarketRow({ item, open, person }: { item: ListItem; open: boolean; person?: Person }) {
   const inCart = item.status !== "todo";
   return (
-    <li className="flex items-center gap-3 px-3 py-2">
+    <li className="group/row flex items-center gap-3 px-3 py-2">
       {open ? (
-        <form action={itemStatusAction}>
-          <input type="hidden" name="id" value={item.id} />
-          <input type="hidden" name="status" value={inCart ? "todo" : "cart"} />
-          <button type="submit" aria-pressed={inCart} aria-label={inCart ? `Tirar ${item.name} do carrinho` : `Pôr ${item.name} no carrinho`} className="flex size-11 items-center justify-center rounded-full hover:bg-muted">
-            <span className={cn("flex size-6 items-center justify-center rounded-[6px] border-2 text-[13px] text-white", inCart ? "border-primary bg-primary" : "border-border bg-card")}>{inCart ? "✓" : ""}</span>
-          </button>
-        </form>
+        <TapCheck action={itemStatusAction} fields={{ id: item.id }} name="status" values={["todo", "cart"]} on={inCart} labels={[`Pôr ${item.name} no carrinho`, `Tirar ${item.name} do carrinho`]} />
       ) : (
         <span className={cn("ml-2.5 flex size-6 items-center justify-center rounded-[6px] border-2 text-[13px] text-white", inCart ? "border-primary bg-primary" : "border-border")}>{inCart ? "✓" : ""}</span>
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={cn("truncate text-[15px]", inCart && "text-muted-foreground line-through decoration-border")}>{item.name}</span>
+        <span className={cn("truncate text-[15px]", open ? IN_CART : inCart && "text-muted-foreground line-through decoration-border")}>{item.name}</span>
         {item.quantity ? <span className="text-[13px] text-muted-foreground">{item.quantity}</span> : null}
       </span>
       {person ? <Avatar person={person} size={22} /> : null}
       {item.estimate_cents || item.price_cents ? <span className="tabular text-[14px] text-muted-foreground"><Money cents={item.price_cents ?? item.estimate_cents!} /></span> : null}
-      {open ? (
-        <form action={removeItemAction}>
-          <input type="hidden" name="id" value={item.id} />
-          <button type="submit" aria-label={`Remover ${item.name}`} className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">×</button>
-        </form>
-      ) : null}
+      {open ? <TapRemove action={removeItemAction} id={item.id} label={`Remover ${item.name}`} className="size-9" /> : null}
     </li>
   );
 }
@@ -204,30 +201,23 @@ function DiverseRow({ item, person }: { item: ListItem; person?: Person }) {
           {item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer" className="truncate text-sm">Abrir link ↗</a> : null}
           {item.status === "todo" ? (
             <>
-              <form action={itemStatusAction} className="flex gap-2">
-                <input type="hidden" name="id" value={item.id} />
-                <input type="hidden" name="status" value="bought" />
+              <TapForm action={itemStatusAction} fields={{ id: item.id, status: "bought" }} className="flex gap-2">
                 <Input name="price" inputMode="decimal" placeholder="Quanto pagou (opcional)" aria-label="Quanto pagou" className="min-h-10 tabular" />
-                <SubmitButton pendingText="…" className="shrink-0">Comprei</SubmitButton>
-              </form>
-              <form action={itemStatusAction} className="flex gap-2">
-                <input type="hidden" name="id" value={item.id} />
-                <input type="hidden" name="status" value="gift" />
+                <TapButton busy="Comprado ✓" className="shrink-0">Comprei</TapButton>
+              </TapForm>
+              <TapForm action={itemStatusAction} fields={{ id: item.id, status: "gift" }} className="flex gap-2">
                 <Input name="note" maxLength={80} placeholder="De quem? (opcional)" aria-label="De quem foi o presente" className="min-h-10" />
-                <SubmitButton variant="outline" pendingText="…" className="shrink-0">Ganhamos</SubmitButton>
-              </form>
+                <TapButton variant="outline" busy="Presente ✓" className="shrink-0">Ganhamos</TapButton>
+              </TapForm>
             </>
           ) : (
-            <form action={itemStatusAction}>
-              <input type="hidden" name="id" value={item.id} />
-              <input type="hidden" name="status" value="todo" />
-              <SubmitButton variant="outline" pendingText="…" className="w-full">Voltar para “falta”</SubmitButton>
-            </form>
+            <TapForm action={itemStatusAction} fields={{ id: item.id, status: "todo" }}>
+              <TapButton variant="outline" busy="Voltou para “falta”" className="w-full">Voltar para “falta”</TapButton>
+            </TapForm>
           )}
-          <form action={removeItemAction}>
-            <input type="hidden" name="id" value={item.id} />
-            <SubmitButton variant="ghost" pendingText="…" className="w-full text-danger">Remover item</SubmitButton>
-          </form>
+          <TapForm action={removeItemAction} fields={{ id: item.id }} gone>
+            <TapButton variant="ghost" busy="Removido" className="w-full text-danger">Remover item</TapButton>
+          </TapForm>
         </div>
       </details>
     </li>

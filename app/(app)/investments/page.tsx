@@ -4,6 +4,7 @@ import { PlusIcon } from "@/components/app/icons";
 import { SpaceSwitcher, UpdatedAt, PERSON_BG, PERSON_TINT } from "@/components/app/couple";
 import { AssetRow, ClassBreakdown, GainPill, GoalChip, HeroAmount, PeriodTabs } from "@/components/app/investments";
 import { Money } from "@/components/app/money";
+import { PickLink } from "@/components/app/pick-link";
 import { InvestmentEvolution } from "@/components/charts/investment-evolution";
 import { Card, EmptyState } from "@/components/ui/card";
 import { goalsOverview, lastSyncAt, type GoalOverview } from "@/lib/application/couple-data";
@@ -328,18 +329,18 @@ function AssetList({
       {showFilter ? (
         <nav aria-label="Filtrar" className="grid grid-cols-3 gap-1 rounded-full bg-muted p-1">
           {FILTERS.map(([v, label]) => (
-            <Link
+            <PickLink
               key={v}
+              group="class"
+              active={v === filter}
               href={href(period, v)}
               scroll={false}
-              aria-current={v === filter ? "page" : undefined}
-              className={cn(
-                "flex min-h-[34px] items-center justify-center rounded-full text-[13px] no-underline",
-                v === filter ? "bg-card font-semibold text-foreground shadow-[0_1px_3px_rgba(18,21,18,0.1)] hover:text-foreground" : "font-medium text-muted-foreground hover:text-foreground",
-              )}
+              className="flex min-h-[34px] items-center justify-center rounded-full text-[13px] no-underline"
+              on="bg-card font-semibold text-foreground shadow-[0_1px_3px_rgba(18,21,18,0.1)] hover:text-foreground"
+              off="font-medium text-muted-foreground hover:text-foreground"
             >
               {label}
-            </Link>
+            </PickLink>
           ))}
         </nav>
       ) : null}

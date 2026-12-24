@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import {
   createBillAction,
@@ -14,6 +14,7 @@ import {
   updateTransactionAction,
   type FormState,
 } from "@/app/(app)/actions";
+import { SaveForm, useSave } from "@/components/app/save-form";
 import { Field, FormMessage, Input, Segmented, Select, SubmitButton } from "@/components/ui/form";
 import { FREQUENCY_LABEL } from "@/lib/domain/recurrence";
 
@@ -49,9 +50,9 @@ function OwnerChoice({ partnerName, nossoHint, mineLabel = "Meu", oursLabel = "N
 }
 
 export function TransactionForm({ tags, accounts, today, partnerName }: { tags: Option[]; accounts: Option[]; today: string; partnerName?: string | null }) {
-  const [state, action] = useActionState<FormState, FormData>(createTransactionAction, undefined);
+  const [state, action] = useSave<FormState>(createTransactionAction);
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <Segmented name="type" defaultValue="debit" options={[{ value: "debit", label: "Saída" }, { value: "credit", label: "Entrada" }]} />
       {partnerName ? <OwnerChoice partnerName={partnerName} nossoHint={`Vocês dois veem, e entra no orçamento do lar.`} /> : null}
       <Field label="Valor">
@@ -70,8 +71,8 @@ export function TransactionForm({ tags, accounts, today, partnerName }: { tags: 
         </Field>
       ) : null}
       <FormMessage state={state} />
-      <SubmitButton className="w-full" >Salvar</SubmitButton>
-    </form>
+      <SubmitButton goes="tab" className="w-full" >Salvar</SubmitButton>
+    </SaveForm>
   );
 }
 
@@ -86,9 +87,9 @@ export function EditTransactionForm({
   editableFacts: boolean;
   amountText: string;
 }) {
-  const [state, action] = useActionState<FormState, FormData>(updateTransactionAction, undefined);
+  const [state, action] = useSave<FormState>(updateTransactionAction);
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <input type="hidden" name="id" value={tx.id} />
       {editableFacts ? (
         <>
@@ -109,15 +110,15 @@ export function EditTransactionForm({
       ) : null}
       <FormMessage state={state} />
       <SubmitButton className="w-full">Salvar</SubmitButton>
-    </form>
+    </SaveForm>
   );
 }
 
 export function BillForm({ tags, accounts, today, partnerName }: { tags: Option[]; accounts: Option[]; today: string; partnerName?: string | null }) {
-  const [state, action] = useActionState<FormState, FormData>(createBillAction, undefined);
+  const [state, action] = useSave<FormState>(createBillAction);
   const [recurrence, setRecurrence] = useState("monthly");
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <Segmented name="type" defaultValue="payable" options={[{ value: "payable", label: "A pagar" }, { value: "receivable", label: "A receber" }]} />
       {partnerName ? <OwnerChoice partnerName={partnerName} nossoHint="Conta do casal: aparece no Mês dos dois e avisa os dois." /> : null}
       <Field label="Descrição"><Input name="description" placeholder="Ex.: Aluguel, Luz, Cartão" required maxLength={120} /></Field>
@@ -148,15 +149,15 @@ export function BillForm({ tags, accounts, today, partnerName }: { tags: Option[
         <Field label="Conta"><Select name="accountId" defaultValue=""><option value="">Nenhuma</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></Field>
       ) : null}
       <FormMessage state={state} />
-      <SubmitButton className="w-full">Salvar conta</SubmitButton>
-    </form>
+      <SubmitButton goes="inner" className="w-full">Salvar conta</SubmitButton>
+    </SaveForm>
   );
 }
 
 export function SubscriptionForm({ tags, today, partnerName }: { tags: Option[]; today: string; partnerName?: string | null }) {
-  const [state, action] = useActionState<FormState, FormData>(createSubscriptionAction, undefined);
+  const [state, action] = useSave<FormState>(createSubscriptionAction);
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <Field label="Serviço"><Input name="name" placeholder="Ex.: Netflix, Academia" required maxLength={80} /></Field>
       {partnerName ? <OwnerChoice partnerName={partnerName} mineLabel="Minha" oursLabel="Nossa" nossoHint="Assinatura do casal: os dois veem e recebem o aviso da cobrança." /> : null}
       <div className="grid grid-cols-2 gap-3">
@@ -173,25 +174,25 @@ export function SubscriptionForm({ tags, today, partnerName }: { tags: Option[];
       </div>
       <Field label="Tag"><TagSelect tags={tags} emptyLabel="Assinaturas" /></Field>
       <FormMessage state={state} />
-      <SubmitButton className="w-full">Salvar assinatura</SubmitButton>
-    </form>
+      <SubmitButton goes="inner" className="w-full">Salvar assinatura</SubmitButton>
+    </SaveForm>
   );
 }
 
 export function DetectButton() {
-  const [state, action] = useActionState<FormState, FormData>(detectSubscriptionsAction, undefined);
+  const [state, action] = useSave<FormState>(detectSubscriptionsAction);
   return (
-    <form action={action} className="grid gap-2">
+    <SaveForm state={state} action={action} className="grid gap-2">
       <SubmitButton variant="outline" className="w-full" pendingText="Procurando…">Procurar assinaturas nas movimentações</SubmitButton>
       <FormMessage state={state} />
-    </form>
+    </SaveForm>
   );
 }
 
 export function TagForm() {
-  const [state, action] = useActionState<FormState, FormData>(createTagAction, undefined);
+  const [state, action] = useSave<FormState>(createTagAction);
   return (
-    <form action={action} className="grid gap-3">
+    <SaveForm state={state} action={action} className="grid gap-3">
       <div className="grid grid-cols-[1fr_auto] gap-3">
         <Field label="Nova tag"><Input name="name" required maxLength={30} placeholder="Ex.: Pets" /></Field>
         <Field label="Cor"><Input type="color" name="color" defaultValue="#2a78d6" className="w-14 p-1" /></Field>
@@ -199,14 +200,14 @@ export function TagForm() {
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="excluded" className="size-5" /> Não contar nos totais (ex.: transferências)</label>
       <FormMessage state={state} />
       <SubmitButton variant="secondary">Criar tag</SubmitButton>
-    </form>
+    </SaveForm>
   );
 }
 
 export function RuleForm({ tags }: { tags: Option[] }) {
-  const [state, action] = useActionState<FormState, FormData>(createRuleAction, undefined);
+  const [state, action] = useSave<FormState>(createRuleAction);
   return (
-    <form action={action} className="grid gap-3">
+    <SaveForm state={state} action={action} className="grid gap-3">
       <Field label="Quando a descrição" hint="Ex.: “posto shell” → Transporte">
         <div className="grid grid-cols-[auto_1fr] gap-2">
           <Select name="patternType" defaultValue="contains" className="w-auto">
@@ -220,31 +221,31 @@ export function RuleForm({ tags }: { tags: Option[] }) {
       <Field label="Aplicar a tag"><TagSelect tags={tags} emptyLabel="Escolha…" /></Field>
       <FormMessage state={state} />
       <SubmitButton variant="secondary">Criar regra</SubmitButton>
-    </form>
+    </SaveForm>
   );
 }
 
 export function ManualAccountForm() {
-  const [state, action] = useActionState<FormState, FormData>(createManualAccountAction, undefined);
+  const [state, action] = useSave<FormState>(createManualAccountAction);
   return (
-    <form action={action} className="grid gap-3">
+    <SaveForm state={state} action={action} className="grid gap-3">
       <div className="grid grid-cols-2 gap-3">
         <Field label="Nome"><Input name="name" required maxLength={60} placeholder="Ex.: Carteira" /></Field>
         <Field label="Saldo (opcional)"><Input name="balance" inputMode="decimal" placeholder="0,00" /></Field>
       </div>
       <FormMessage state={state} />
       <SubmitButton variant="secondary">Adicionar conta manual</SubmitButton>
-    </form>
+    </SaveForm>
   );
 }
 
 export function SyncButton({ itemId }: { itemId: string }) {
-  const [state, action] = useActionState<FormState, FormData>(pluggySyncAction, undefined);
+  const [state, action] = useSave<FormState>(pluggySyncAction);
   return (
-    <form action={action} className="grid gap-2">
+    <SaveForm state={state} action={action} className="grid gap-2">
       <input type="hidden" name="itemId" value={itemId} />
       <SubmitButton variant="outline" pendingText="Sincronizando…" className="w-full">Sincronizar agora</SubmitButton>
       <FormMessage state={state} />
-    </form>
+    </SaveForm>
   );
 }

@@ -2,8 +2,8 @@ import { archiveAccountAction } from "@/app/(app)/actions";
 import { Amount, PageHeader } from "@/components/app/bits";
 import { VisibilityBadge } from "@/components/app/couple";
 import { ManualAccountForm } from "@/components/app/forms";
+import { TapButton, TapForm } from "@/components/app/tap";
 import { Card, CardTitle, EmptyState } from "@/components/ui/card";
-import { SubmitButton } from "@/components/ui/form";
 import { requireUser } from "@/lib/auth/session";
 import { getHousehold } from "@/lib/application/household";
 import { listAccounts } from "@/lib/repositories/reads";
@@ -26,10 +26,9 @@ export default async function ManualAccountsPage() {
                 {household?.partner ? <span className="mt-1 block"><VisibilityBadge kind={a.visibility} /></span> : null}
               </span>
               {a.balance_cents !== null ? <Amount cents={a.balance_cents} className="text-[15px]" /> : null}
-              <form action={archiveAccountAction}>
-                <input type="hidden" name="id" value={a.id} />
-                <SubmitButton variant="ghost" pendingText="…" className="px-3 text-[13px]">Arquivar</SubmitButton>
-              </form>
+              <TapForm action={archiveAccountAction} fields={{ id: a.id }} gone>
+                <TapButton variant="ghost" busy="Arquivada" className="px-3 text-[13px]">Arquivar</TapButton>
+              </TapForm>
             </li>
           ))}
         </ul>

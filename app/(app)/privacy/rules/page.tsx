@@ -2,6 +2,7 @@ import { deletePrivacyRuleAction } from "@/app/(app)/couple-actions";
 import { PageHeader, SectionHeader } from "@/components/app/bits";
 import { SpaceChip } from "@/components/app/couple";
 import { PrivacyRuleForm } from "@/components/app/privacy-forms";
+import { TapRemove } from "@/components/app/tap";
 import { Card, CardTitle, EmptyState } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/session";
 import { getHousehold } from "@/lib/application/household";
@@ -44,10 +45,7 @@ export default async function PrivacyRulesPage() {
                   </span>
                   <span className="block text-[13px] text-muted-foreground">{ACTION[rule.action]}</span>
                 </span>
-                <form action={deletePrivacyRuleAction}>
-                  <input type="hidden" name="id" value={rule.id} />
-                  <button type="submit" aria-label="Remover regra" className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted">×</button>
-                </form>
+                <TapRemove action={deletePrivacyRuleAction} id={rule.id} label="Remover regra" />
               </li>
             ))}
           </ul>

@@ -77,6 +77,16 @@ Toda gravação pede confirmação (*sim*/*nao*). O bot só transporta mensagens
 
 **Avisos**: contas vencendo (conforme "avisar antes"), conta vencida ontem e cobrança de assinatura. O bot busca a fila a cada 30 s; cada aviso tem chave de deduplicação e é enviado uma vez. `/api/cron/notifications` (Vercel Cron, diário) é uma rede de segurança.
 
+## Resposta no toque
+
+A tela reage antes de o servidor responder, na web e no app ([medidas e detalhes](docs/phases/CONTINUITY_REPORT.md)). Ao mexer, mantenha:
+
+- **Toda ação que grava chama `changed()`** (`lib/changed.ts`), nunca `revalidatePath`. Sem isso a pessoa vê a cópia antiga da tela.
+- **Controle de um toque** (marcar, remover, escolher, ligar) usa `components/app/tap.tsx` na web e `useTaps` no app. A ação precisa dar o mesmo resultado se chegar duas vezes ("ficar em X", nunca "inverter"), porque a fila tenta de novo.
+- **Formulário** usa `useSave` e `SaveForm`: o erro não apaga o que foi digitado. `goes` no botão mostra o contorno da próxima tela.
+- **Filtro, mês ou aba na mesma tela** é `PickLink`.
+- **Não crie `loading.tsx`** em `app/(app)`: o contorno vem do `NextOutline`, e os do Next atrasam a tela em 300 ms cada.
+
 ## Comandos
 
 ```bash

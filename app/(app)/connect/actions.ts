@@ -1,12 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth/session";
 import { disconnectItem, stageConnection, syncItem } from "@/lib/application/pluggy-sync";
 import { setAccountImport } from "@/lib/application/privacy";
+import { changed, changedTo } from "@/lib/changed";
 import { ConfigurationError, getServerEnv } from "@/lib/env.server";
 import { createConnectToken, getItem, PluggyError } from "@/lib/integrations/pluggy";
 import { safeRelativePath } from "@/lib/safe-path";
@@ -36,6 +36,7 @@ export async function stageConnectionAction(itemId: string): Promise<{ itemId?: 
   if (!id.success) return { error: "Conexão inválida." };
   try {
     const staged = await stageConnection(user.id, id.data);
+    changed();
     return { itemId: staged.itemId, accounts: staged.accountCount };
   } catch (error) {
     return { error: friendly(error) };
@@ -83,7 +84,7 @@ export async function setImportAction(formData: FormData) {
   const { user } = await requireUser();
   const accountId = z.uuid().parse(formData.get("accountId"));
   await setAccountImport(user.id, accountId, formData.get("import") === "1");
-  redirect(safeRelativePath(formData.get("returnTo"), "/connect?step=6"));
+  changedTo(formData, safeRelativePath(formData.get("returnTo"), "/connect?step=6"));
 }
 
 export async function importConnectionAction(itemId: string): Promise<{ imported?: number; accounts?: number; partial?: boolean; error?: string }> {
@@ -92,7 +93,7 @@ export async function importConnectionAction(itemId: string): Promise<{ imported
   if (!id.success) return { error: "Conexão inválida." };
   try {
     const result = await syncItem(user.id, id.data);
-    revalidatePath("/", "layout");
+    changed();
     return { imported: result.perAccount.reduce((s, a) => s + a.imported, 0), accounts: result.perAccount.length, partial: result.executionStatus === "PARTIAL_SUCCESS" };
   } catch (error) {
     return { error: friendly(error) };
@@ -103,6 +104,6 @@ export async function disconnectAction(formData: FormData) {
   const { user } = await requireUser();
   const itemId = z.uuid().parse(formData.get("itemId"));
   await disconnectItem(user.id, itemId, { purge: formData.get("history") === "purge" });
-  revalidatePath("/", "layout");
+  changed();
   redirect("/settings/connections?desconectado=1");
 }

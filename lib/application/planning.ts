@@ -473,17 +473,22 @@ export async function addQuote(ctx: Ctx, itemId: string, supplier: string, amoun
   fail(error, "Falha ao salvar orçamento");
 }
 
-/** Choosing a quote sets the item's amount; choosing it again undoes the choice and keeps the amount. */
-export async function chooseQuote(ctx: Ctx, quoteId: string) {
-  const quote = await ownChild<{ item_id: string; amount_cents: number; chosen: boolean }>(ctx, "planning_quotes", quoteId, "item_id, amount_cents, chosen");
+/**
+ * Choosing a quote sets the item's amount; `null` undoes the choice and keeps the amount. Said in full
+ * and not toggled, so a tap sent twice ends the same.
+ */
+export async function chooseQuote(ctx: Ctx, itemId: string, quoteId: string | null) {
+  await ownChild(ctx, "planning_items", itemId);
+  const quote = quoteId ? await ownChild<{ item_id: string; amount_cents: number }>(ctx, "planning_quotes", quoteId, "item_id, amount_cents") : null;
+  if (quote && quote.item_id !== itemId) throw new DomainError("Orçamento não encontrado.");
   const admin = createAdminClient();
   // Only one can be chosen, so the previous one goes first.
-  const { error: clearError } = await admin.from("planning_quotes").update({ chosen: false }).eq("item_id", quote.item_id).eq("chosen", true);
+  const { error: clearError } = await admin.from("planning_quotes").update({ chosen: false }).eq("item_id", itemId).eq("chosen", true);
   fail(clearError, "Falha ao escolher orçamento");
-  if (quote.chosen) return;
-  const { error } = await admin.from("planning_quotes").update({ chosen: true }).eq("id", quoteId);
+  if (!quote) return;
+  const { error } = await admin.from("planning_quotes").update({ chosen: true }).eq("id", quoteId!);
   fail(error, "Falha ao escolher orçamento");
-  const { error: itemError } = await admin.from("planning_items").update({ amount_cents: quote.amount_cents, estimated: false, unit_label: null, unit_cents: null, unit_count: null }).eq("id", quote.item_id);
+  const { error: itemError } = await admin.from("planning_items").update({ amount_cents: quote.amount_cents, estimated: false, unit_label: null, unit_cents: null, unit_count: null }).eq("id", itemId);
   fail(itemError, "Falha ao atualizar o valor do item");
 }
 

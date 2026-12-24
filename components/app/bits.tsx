@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 import { Money } from "@/components/app/money";
+import { WarmLink } from "@/components/app/pick-link";
 import { cn } from "@/lib/utils";
 
 /** Screen title (Título · 24/32 · 500), optional back arrow and a trailing action. */
@@ -56,17 +57,17 @@ export function MonthSwitcher({ label, prevHref, nextHref, caption }: { label: s
   const arrow = "flex size-11 items-center justify-center rounded-full text-foreground hover:bg-muted hover:text-foreground";
   return (
     <div className="flex items-center justify-between">
-      <Link href={prevHref} aria-label="Mês anterior" className={cn(arrow, "-ml-3")}>
+      <WarmLink href={prevHref} aria-label="Mês anterior" className={cn(arrow, "-ml-3")}>
         <ChevronLeft aria-hidden="true" className="size-5" strokeWidth={1.8} />
-      </Link>
+      </WarmLink>
       <div className="flex flex-col items-center gap-0.5">
         <span className="text-[22px] font-medium tracking-[-0.02em]">{label}</span>
         {caption ? <span className="text-xs text-muted-foreground">{caption}</span> : null}
       </div>
       {nextHref ? (
-        <Link href={nextHref} aria-label="Próximo mês" className={cn(arrow, "-mr-3")}>
+        <WarmLink href={nextHref} aria-label="Próximo mês" className={cn(arrow, "-mr-3")}>
           <ChevronRight aria-hidden="true" className="size-5" strokeWidth={1.8} />
-        </Link>
+        </WarmLink>
       ) : (
         <span className="-mr-3 size-11" />
       )}

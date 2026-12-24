@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -11,6 +10,7 @@ import { createSubscription, decideTaggedMerchant, runSubscriptionDetection, set
 import { createTransaction, deleteTransaction, DomainError, updateTransaction } from "@/lib/application/transactions";
 import { getHousehold } from "@/lib/application/household";
 import { createLinkCode, unlinkWhatsapp } from "@/lib/application/whatsapp";
+import { changed } from "@/lib/changed";
 import { isIsoDate } from "@/lib/domain/dates";
 import { parseBRL } from "@/lib/domain/money";
 import { FREQUENCIES } from "@/lib/domain/recurrence";
@@ -47,10 +47,6 @@ function friendly(error: unknown): string {
   return "Algo deu errado. Tente novamente.";
 }
 
-function refresh() {
-  revalidatePath("/", "layout");
-}
-
 // ---------- Transactions ----------
 
 const scope = z.preprocess((v) => (v === "ours" ? "ours" : "mine"), z.enum(["mine", "ours"]));
@@ -75,7 +71,7 @@ export async function createTransactionAction(_: FormState, formData: FormData):
   } catch (error) {
     return { error: friendly(error) };
   }
-  refresh();
+  changed();
   redirect(`/monthly/${parsed.data.date.slice(0, 7)}`);
 }
 
@@ -102,7 +98,7 @@ export async function updateTransactionAction(_: FormState, formData: FormData):
   } catch (error) {
     return { error: friendly(error) };
   }
-  refresh();
+  changed();
   return { ok: learn === "on" ? "Salvo. As próximas deste estabelecimento usarão essa tag." : "Salvo." };
 }
 
@@ -115,7 +111,7 @@ export async function deleteTransactionAction(formData: FormData) {
     if (error instanceof DomainError) redirect(`/transactions/${id}?erro=${encodeURIComponent(error.message)}`);
     throw error;
   }
-  refresh();
+  changed();
   redirect("/monthly");
 }
 
@@ -148,7 +144,7 @@ export async function createBillAction(_: FormState, formData: FormData): Promis
   } catch (error) {
     return { error: friendly(error) };
   }
-  refresh();
+  changed();
   redirect("/upcoming");
 }
 
@@ -161,14 +157,14 @@ export async function payBillAction(formData: FormData) {
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;
   }
-  refresh();
+  changed();
   redirect("/upcoming");
 }
 
 export async function cancelBillAction(formData: FormData) {
   const { user } = await requireUser();
   await cancelBill(user.id, z.uuid().parse(formData.get("id")));
-  refresh();
+  changed();
   redirect("/upcoming");
 }
 
@@ -194,7 +190,7 @@ export async function createSubscriptionAction(_: FormState, formData: FormData)
   } catch (error) {
     return { error: friendly(error) };
   }
-  refresh();
+  changed();
   redirect("/subscriptions");
 }
 
@@ -203,7 +199,7 @@ export async function subscriptionStatusAction(formData: FormData) {
   const parsed = z.object({ id: z.uuid(), status: z.enum(["active", "rejected", "cancelled", "paused"]) }).safeParse(fields(formData));
   if (!parsed.success) return;
   await setSubscriptionStatus(user.id, parsed.data.id, parsed.data.status);
-  refresh();
+  changed(formData);
 }
 
 /** "Com a tag Assinaturas": add the merchant to the list, or say it is not a subscription. */
@@ -212,14 +208,14 @@ export async function taggedSubscriptionAction(formData: FormData) {
   const parsed = z.object({ key: z.string().trim().min(1).max(120), decision: z.enum(["add", "ignore"]) }).safeParse(fields(formData));
   if (!parsed.success) return;
   await decideTaggedMerchant(user.id, parsed.data.key, parsed.data.decision);
-  refresh();
+  changed(formData);
 }
 
 export async function detectSubscriptionsAction(): Promise<FormState> {
   const { user } = await requireUser();
   try {
     const { created } = await runSubscriptionDetection(user.id);
-    refresh();
+    changed();
     return { ok: created ? `${created} nova(s) sugestão(ões) encontrada(s).` : "Nenhuma assinatura nova encontrada." };
   } catch (error) {
     return { error: friendly(error) };
@@ -245,7 +241,7 @@ export async function createTagAction(_: FormState, formData: FormData): Promise
   if (partnerId) {
     await createAdminClient().from("tags").insert({ user_id: partnerId, name: parsed.data.name, color: parsed.data.color, excluded_from_totals: parsed.data.excluded === "on" });
   }
-  refresh();
+  changed();
   return { ok: partnerId ? "Tag criada para os dois." : "Tag criada." };
 }
 
@@ -275,14 +271,14 @@ export async function createRuleAction(_: FormState, formData: FormData): Promis
       await admin.from("tag_rules").insert({ user_id: partnerId, pattern: parsed.data.pattern.toLowerCase(), pattern_type: parsed.data.patternType, tag_id: theirs.id, priority: 20 });
     }
   }
-  refresh();
+  changed();
   return { ok: partnerId ? "Regra criada para os dois. Vale para as próximas importações." : "Regra criada. Vale para as próximas importações." };
 }
 
 export async function deleteRuleAction(formData: FormData) {
   const { user } = await requireUser();
   await createAdminClient().from("tag_rules").delete().eq("user_id", user.id).eq("id", z.uuid().parse(formData.get("id")));
-  refresh();
+  changed(formData);
 }
 
 // ---------- Accounts and Pluggy ----------
@@ -301,14 +297,14 @@ export async function createManualAccountAction(_: FormState, formData: FormData
     balance_synced_at: balance === null ? null : new Date().toISOString(),
   });
   if (error) return { error: "Falha ao criar conta." };
-  refresh();
+  changed();
   return { ok: "Conta criada." };
 }
 
 export async function archiveAccountAction(formData: FormData) {
   const { user } = await requireUser();
   await createAdminClient().from("accounts").update({ archived_at: new Date().toISOString() }).eq("user_id", user.id).eq("id", z.uuid().parse(formData.get("id"))).eq("is_manual", true);
-  refresh();
+  changed(formData);
 }
 
 
@@ -319,7 +315,7 @@ export async function pluggySyncAction(_: FormState, formData: FormData): Promis
   if (!id.success) return { error: "Conexão inválida." };
   try {
     const result = await refreshAndSyncItem(user.id, id.data);
-    refresh();
+    changed();
     const settled = result.settled ? `, ${result.settled} conta(s) quitada(s)` : "";
     const pending = result.stillUpdating ? " O banco ainda está atualizando; sincronize de novo em alguns minutos." : "";
     return { ok: `Sincronizado: ${result.accounts} conta(s), ${result.imported} movimentação(ões) nova(s)${settled}.${pending}` };
@@ -343,5 +339,5 @@ export async function whatsappCodeAction(): Promise<{ code?: string; expiresAt?:
 export async function whatsappUnlinkAction() {
   const { user } = await requireUser();
   await unlinkWhatsapp(user.id);
-  refresh();
+  changed();
 }

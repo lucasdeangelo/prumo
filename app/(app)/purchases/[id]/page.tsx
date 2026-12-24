@@ -8,6 +8,7 @@ import { HideValuesToggle } from "@/components/app/hide-values";
 import { PlusIcon, SlidersIcon } from "@/components/app/icons";
 import { Money } from "@/components/app/money";
 import { SavingForm } from "@/components/app/purchase-forms";
+import { TapButton, TapForm } from "@/components/app/tap";
 import { SubmitButton } from "@/components/ui/form";
 import { requireUser } from "@/lib/auth/session";
 import { debitCandidates, getPlan, purchaseCtx, type PlanLink } from "@/lib/application/purchases";
@@ -108,7 +109,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
           <form action={planStatusAction}>
             <input type="hidden" name="id" value={plan.id} />
             <input type="hidden" name="status" value={shopping ? "bought" : "archived"} />
-            <SubmitButton className="w-full" variant={shopping ? "default" : "outline"}>{shopping ? "Já compramos" : "Arquivar plano"}</SubmitButton>
+            <SubmitButton goes="tab" className="w-full" variant={shopping ? "default" : "outline"}>{shopping ? "Já compramos" : "Arquivar plano"}</SubmitButton>
           </form>
         </div>
       ) : (
@@ -294,12 +295,10 @@ function TypeView({ planId, links, ceiling, requirements, chosenId, active }: { 
       </section>
 
       {active && best && best.id !== chosenId ? (
-        <form action={chooseLinkAction} className="grid gap-1.5">
-          <input type="hidden" name="planId" value={planId} />
-          <input type="hidden" name="linkId" value={best.id} />
-          <SubmitButton className="w-full">Escolher o modelo de {formatBRL(best.price_cents!)}</SubmitButton>
+        <TapForm action={chooseLinkAction} fields={{ planId, linkId: best.id }} className="grid gap-1.5">
+          <TapButton busy="Modelo escolhido ✓" className="w-full">Escolher o modelo de {formatBRL(best.price_cents!)}</TapButton>
           <p className="text-center text-[13px] text-muted-foreground">Os outros links ficam salvos como alternativas.</p>
-        </form>
+        </TapForm>
       ) : null}
     </>
   );
@@ -350,10 +349,9 @@ async function RoutineView({ plan, charges, links, today, userId, ctx }: { plan:
                 </span>
                 <span className="tabular text-[15px] font-medium">− <Money cents={c.amount_cents} /></span>
                 {c.user_id === userId ? (
-                  <form action={unlinkChargeAction}>
-                    <input type="hidden" name="id" value={c.id} />
-                    <SubmitButton variant="ghost" pendingText="…" className="min-h-9 px-2 text-[13px]">Desligar</SubmitButton>
-                  </form>
+                  <TapForm action={unlinkChargeAction} fields={{ id: c.id }} gone>
+                    <TapButton variant="ghost" busy="…" className="min-h-9 px-2 text-[13px]">Desligar</TapButton>
+                  </TapForm>
                 ) : null}
               </li>
             ))}
@@ -374,11 +372,9 @@ async function RoutineView({ plan, charges, links, today, userId, ctx }: { plan:
                   <span className="text-[13px] text-muted-foreground">{formatDayShort(d.transaction_date)}</span>
                 </span>
                 <span className="tabular text-[15px] font-medium">− <Money cents={d.amount_cents} /></span>
-                <form action={linkChargeAction}>
-                  <input type="hidden" name="planId" value={plan.id} />
-                  <input type="hidden" name="transactionId" value={d.id} />
-                  <SubmitButton variant="outline" pendingText="…" className="min-h-9 px-3 text-[13px]">É este</SubmitButton>
-                </form>
+                <TapForm action={linkChargeAction} fields={{ planId: plan.id, transactionId: d.id }}>
+                  <TapButton variant="outline" busy="Ligado ✓" className="min-h-9 px-3 text-[13px]">É este</TapButton>
+                </TapForm>
               </li>
             ))}
           </ul>

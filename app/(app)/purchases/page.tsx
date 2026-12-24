@@ -6,6 +6,7 @@ import { SpaceSwitcher } from "@/components/app/couple";
 import { HideValuesToggle } from "@/components/app/hide-values";
 import { ChevronRightIcon, LinkIcon, PlusIcon } from "@/components/app/icons";
 import { Money } from "@/components/app/money";
+import { WarmLink } from "@/components/app/pick-link";
 import { Input, SubmitButton } from "@/components/ui/form";
 import { requireUser } from "@/lib/auth/session";
 import { loadPurchasesHome, purchaseCtx, type Plan, type PlanLink } from "@/lib/application/purchases";
@@ -66,7 +67,7 @@ export default async function PurchasesPage({ searchParams }: { searchParams: Pr
         <SectionHeader title="Listas" action={<Link href="/purchases/lists" className="flex min-h-11 items-center text-sm font-medium no-underline">Ver todas</Link>} />
         <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
           <li>
-            <Link href={openMarket ? `/purchases/lists/${openMarket.id}` : "/purchases/lists/new?tipo=mercado"} className={row}>
+            <WarmLink href={openMarket ? `/purchases/lists/${openMarket.id}` : "/purchases/lists/new?tipo=mercado"} className={row}>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-[15px] font-medium">{openMarket ? openMarket.name : "Lista do mercado"}</span>
                 <span className="text-[13px] text-muted-foreground">
@@ -80,16 +81,16 @@ export default async function PurchasesPage({ searchParams }: { searchParams: Pr
                 </span>
               </span>
               <ChevronRightIcon className="size-4 text-muted-foreground" />
-            </Link>
+            </WarmLink>
           </li>
           <li>
-            <Link href={openDiverse.length === 1 ? `/purchases/lists/${openDiverse[0].id}` : openDiverse.length ? "/purchases/lists" : "/purchases/lists/new?tipo=diversa"} className={row}>
+            <WarmLink href={openDiverse.length === 1 ? `/purchases/lists/${openDiverse[0].id}` : openDiverse.length ? "/purchases/lists" : "/purchases/lists/new?tipo=diversa"} className={row}>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-[15px] font-medium">Listas diversas</span>
                 <span className="truncate text-[13px] text-muted-foreground">{openDiverse.length ? openDiverse.map((l) => l.name).join(", ") : "Enxoval, aniversário, mudança"}</span>
               </span>
               <ChevronRightIcon className="size-4 text-muted-foreground" />
-            </Link>
+            </WarmLink>
           </li>
         </ul>
       </section>

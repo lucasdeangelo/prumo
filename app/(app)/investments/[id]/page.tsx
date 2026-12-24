@@ -6,12 +6,14 @@ import { PERSON_BG, PERSON_TINT } from "@/components/app/couple";
 import { AssetTile, GainPill, GainText, HeroAmount, PeriodTabs, describeAsset } from "@/components/app/investments";
 import { Money } from "@/components/app/money";
 import { InvestmentEvolution } from "@/components/charts/investment-evolution";
+import { SubmitButton } from "@/components/ui/form";
 import { goalsOverview, type GoalOverview } from "@/lib/application/couple-data";
 import { loadAssetGoals, type AssetGoal } from "@/lib/application/goal-links";
 import { getHousehold } from "@/lib/application/household";
 import { valuation } from "@/lib/application/manual-investments";
 import { ratesSnapshot } from "@/lib/application/market-rates";
 import { deleteManualAction } from "@/app/(app)/investments/manual-actions";
+import { TapForm, TapOption } from "@/components/app/tap";
 import { estimateAtMaturity, ratesFromSnapshot, termsFromRow, type RatesSnapshot } from "@/lib/domain/fixed-income";
 import { investmentForViewer, loadMovements, loadSnapshots, type InvestmentRow } from "@/lib/application/investments";
 import { requireUser } from "@/lib/auth/session";
@@ -268,23 +270,13 @@ function VariableLines({ row, movements, today }: { row: InvestmentRow; movement
 
 function Segment({ id, field, value, options, returnTo, label }: { id: string; field: "scope" | "visibility"; value: string; options: Array<[string, string]>; returnTo: string; label: string }) {
   return (
-    <form action={investmentPreferenceAction} className="grid gap-1 rounded-full bg-muted p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }} aria-label={label}>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="field" value={field} />
-      <input type="hidden" name="returnTo" value={returnTo} />
+    <TapForm action={investmentPreferenceAction} fields={{ id, field, returnTo }} className="grid gap-1 rounded-full bg-muted p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }} aria-label={label}>
       {options.map(([v, text]) => (
-        <button
-          key={v}
-          type="submit"
-          name="value"
-          value={v}
-          aria-pressed={v === value}
-          className={cn("min-h-10 rounded-full text-[13px] font-medium transition", v === value ? "bg-card font-semibold text-foreground shadow-[0_1px_3px_rgba(18,21,18,0.1)]" : "text-muted-foreground hover:text-foreground")}
-        >
+        <TapOption key={v} name="value" value={v} current={value} className="min-h-10 rounded-full text-[13px] font-medium transition" on="bg-card font-semibold text-foreground shadow-[0_1px_3px_rgba(18,21,18,0.1)]" off="text-muted-foreground hover:text-foreground">
           {text}
-        </button>
+        </TapOption>
       ))}
-    </form>
+    </TapForm>
   );
 }
 
@@ -308,9 +300,7 @@ function Preferences({ row, hasPartner, partnerName, returnTo }: { row: Investme
       {row.source === "manual" ? (
         <form action={deleteManualAction}>
           <input type="hidden" name="id" value={row.id} />
-          <button type="submit" className="flex min-h-11 w-full items-center justify-center rounded-full px-2 text-[15px] font-medium text-primary hover:text-primary-press">
-            Apagar este investimento
-          </button>
+          <SubmitButton goes="tab" variant="ghost" className="w-full text-primary">Apagar este investimento</SubmitButton>
           <p className="text-center text-xs text-muted-foreground">Some das telas, dos totais e das metas.</p>
         </form>
       ) : (
@@ -319,9 +309,7 @@ function Preferences({ row, hasPartner, partnerName, returnTo }: { row: Investme
           <input type="hidden" name="field" value="include" />
           <input type="hidden" name="value" value="false" />
           <input type="hidden" name="returnTo" value="/investments" />
-          <button type="submit" className="flex min-h-11 w-full items-center justify-center rounded-full px-2 text-[15px] font-medium text-primary hover:text-primary-press">
-            Não trazer este investimento
-          </button>
+          <SubmitButton goes="tab" variant="ghost" className="w-full text-primary">Não trazer este investimento</SubmitButton>
           <p className="text-center text-xs text-muted-foreground">Some das telas e dos totais. Dá para trazer de volta em Ajustes → Conexões.</p>
         </form>
       )}

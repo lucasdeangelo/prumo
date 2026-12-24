@@ -2,14 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { monthOf, todayIn } from "@domain/dates";
 import { Stack, router, usePathname } from "expo-router";
 import { memo, useEffect, useState } from "react";
-import { Keyboard, Platform, Pressable, StyleSheet, View } from "react-native";
+import { AppState, Keyboard, Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fetchScreen } from "@/lib/api";
-import { prefetchScreen } from "@/lib/query";
+import { prefetchScreen, refreshAll, saves } from "@/lib/query";
 import { useSession } from "@/lib/session";
 import { BagIcon, CalendarIcon, CardIcon, HomeIcon, PlusIcon, TrendIcon } from "@/ui/icons";
 import { Txt } from "@/ui/kit";
+import { SavesBanner } from "@/ui/saves-banner";
 import { colors, fabShadow, spaceColor } from "@/ui/theme";
 
 // Navigation map: fixed bottom bar Início · Mês · Cartões · Compras · Investimentos.
@@ -22,6 +23,9 @@ const ITEMS = [
   { href: "/investments", label: "Investimentos", icon: TrendIcon, match: ["/investments"] },
 ] as const;
 
+/** Away for longer than this, the screen updates on the way back. */
+const AWAY = 20_000;
+
 export default function AppLayout() {
   const { space } = useSession();
   const keyboard = useKeyboardOpen();
@@ -32,10 +36,26 @@ export default function AppLayout() {
     for (const path of ["overview", `monthly/${month}`, "cards", "purchases", "investments"]) prefetchScreen(path, space).catch(() => {});
   }, [space]);
 
+  // Back from another app (the bank, the bot on WhatsApp): send what was waiting and update the screen.
+  useEffect(() => {
+    let left = 0;
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state !== "active") {
+        left ||= Date.now();
+        return;
+      }
+      saves.retry();
+      if (left && Date.now() - left > AWAY && !saves.get().pending) refreshAll().catch(() => {});
+      left = 0;
+    });
+    return () => listener.remove();
+  }, []);
+
   return (
     <View style={styles.root}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: "slide_from_right", gestureEnabled: true }} />
       <SpaceRule />
+      <SavesBanner />
       {keyboard ? null : (
         <>
           <Fab />
@@ -49,10 +69,11 @@ export default function AppLayout() {
 /** The top rule tells where you are: your color in Meu, Prumo green in Nosso. */
 function SpaceRule() {
   const { space } = useSession();
+  // Only reads what Início brings (warmed above); it never asks for that screen by itself.
   const { data } = useQuery({
     queryKey: ["screen", space, "overview"],
     queryFn: () => fetchScreen<{ me: { color: "blue" | "terracotta" }; partner: unknown }>("overview", space),
-    staleTime: 30_000,
+    enabled: false,
   });
   if (!data) return <View style={styles.rule} />;
   return <View style={[styles.rule, { backgroundColor: spaceColor(data.partner ? space : "meu", data.me.color) }]} />;
@@ -75,11 +96,13 @@ function Fab() {
 const BottomNav = memo(function BottomNav() {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
+  // The tapped tab lights up at once; when the address changes, it is what counts again.
+  const [going, setGoing] = useState<{ from: string; to: string } | null>(null);
   return (
     <View accessibilityRole="tablist" style={[styles.nav, { paddingBottom: 8 + insets.bottom }]}>
       {ITEMS.map(({ href, label, icon: Icon, match }) => {
-        const active = match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
         const target = href === "/monthly" ? `/monthly/${monthOf(todayIn())}` : href;
+        const active = going?.from === pathname ? going.to === target : match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
         return (
           <Pressable
             key={href}
@@ -88,8 +111,12 @@ const BottomNav = memo(function BottomNav() {
             accessibilityLabel={label}
             onPress={() => {
               if (pathname === target) return;
-              // Tabs reuse the screen already in history, so going back and forth stays instant.
-              router.dismissTo(target as never);
+              setGoing({ from: pathname, to: target });
+              // Once the highlight is drawn. Tabs reuse the screen already in history, so going back and forth stays instant.
+              setTimeout(() => {
+                router.dismissTo(target as never);
+                setGoing(null);
+              }, 0);
             }}
             style={styles.navItem}
           >

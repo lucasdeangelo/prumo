@@ -1,17 +1,18 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { createPrivacyRuleAction, surpriseAction, type ActionState } from "@/app/(app)/couple-actions";
+import { SaveForm, useSave } from "@/components/app/save-form";
 import { Field, FormMessage, Input, Select, SubmitButton } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 
 export function SurpriseForm({ id, presets, partnerName, meName, amountText }: { id: string; presets: Array<{ value: string; label: string }>; partnerName: string; meName: string; amountText: string }) {
-  const [state, action] = useActionState<ActionState, FormData>(surpriseAction, undefined);
+  const [state, action] = useSave<ActionState>(surpriseAction);
   const [preset, setPreset] = useState(presets[0]?.value ?? "custom");
   const [hide, setHide] = useState(false);
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <input type="hidden" name="id" value={id} />
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-sm font-medium">Revelar em</legend>
@@ -38,16 +39,16 @@ export function SurpriseForm({ id, presets, partnerName, meName, amountText }: {
         </span>
       </label>
       <FormMessage state={state} />
-      <SubmitButton className="w-full">Guardar como surpresa</SubmitButton>
-    </form>
+      <SubmitButton goes="inner" className="w-full">Guardar como surpresa</SubmitButton>
+    </SaveForm>
   );
 }
 
 export function PrivacyRuleForm({ tags, accounts, partnerName, defaultTagId }: { tags: Array<{ id: string; name: string }>; accounts: Array<{ id: string; name: string }>; partnerName: string; defaultTagId?: string }) {
-  const [state, action] = useActionState<ActionState, FormData>(createPrivacyRuleAction, undefined);
+  const [state, action] = useSave<ActionState>(createPrivacyRuleAction);
   const [matchType, setMatchType] = useState<"tag" | "merchant" | "account">(defaultTagId ? "tag" : "tag");
   return (
-    <form action={action} className="grid gap-3">
+    <SaveForm state={state} action={action} className="grid gap-3">
       <Field label="Quando">
         <Select name="matchType" value={matchType} onChange={(e) => setMatchType(e.target.value as typeof matchType)}>
           <option value="tag">A categoria for…</option>
@@ -85,6 +86,6 @@ export function PrivacyRuleForm({ tags, accounts, partnerName, defaultTagId }: {
       </label>
       <FormMessage state={state} />
       <SubmitButton variant="secondary">Criar regra</SubmitButton>
-    </form>
+    </SaveForm>
   );
 }

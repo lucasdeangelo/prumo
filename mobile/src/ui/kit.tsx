@@ -20,6 +20,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { maskMoney, useHideValues, useHideValuesSetting } from "@/lib/hide-values";
+import { useAhead } from "@/lib/query";
 
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, EyeIcon, EyeOffIcon } from "./icons";
 import { colors, fonts, radius, segmentShadow } from "./theme";
@@ -129,8 +130,10 @@ export function go(href: string) {
 
 /** Pressable row/card that opens a path. Highlights while pressed (the web's hover). */
 export const Press = memo(function Press({ href, onPress, style, pressedStyle, children, disabled, label }: { href?: string; onPress?: () => void; style?: StyleProp<ViewStyle>; pressedStyle?: StyleProp<ViewStyle>; children: React.ReactNode; disabled?: boolean; label?: string }) {
+  const ahead = useAhead(onPress ? undefined : href);
   return (
     <Pressable
+      {...ahead}
       accessibilityRole={href ? "link" : "button"}
       accessibilityLabel={label}
       disabled={disabled}
@@ -167,8 +170,10 @@ const BUTTON: Record<ButtonVariant, { bg: string; press: string; fg: string; bor
 export function Button({ children, onPress, href, variant = "default", size = "default", disabled, pending, pendingText = "Salvando…", color, style, full = true }: { children: React.ReactNode; onPress?: () => void; href?: string; variant?: ButtonVariant; size?: "default" | "sm"; disabled?: boolean; pending?: boolean; pendingText?: string; color?: string; style?: StyleProp<ViewStyle>; full?: boolean }) {
   const v = BUTTON[variant];
   const off = disabled || pending;
+  const ahead = useAhead(onPress ? undefined : href);
   return (
     <Pressable
+      {...ahead}
       accessibilityRole="button"
       disabled={off}
       onPress={onPress ?? (href ? () => go(href) : undefined)}
@@ -194,8 +199,10 @@ export function Button({ children, onPress, href, variant = "default", size = "d
 
 /** Round 44px icon button used in headers ("+", export). */
 export function IconButton({ href, onPress, label, tone = "plain", children }: { href?: string; onPress?: () => void; label: string; tone?: "plain" | "tint"; children: React.ReactNode }) {
+  const ahead = useAhead(onPress ? undefined : href);
   return (
     <Pressable
+      {...ahead}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress ?? (href ? () => go(href) : undefined)}

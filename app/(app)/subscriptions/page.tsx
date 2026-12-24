@@ -1,4 +1,3 @@
-import Link from "next/link";
 
 import { subscriptionStatusAction, taggedSubscriptionAction } from "@/app/(app)/actions";
 import { Amount, IconLink, PageHeader, StatTile, StateBadge } from "@/components/app/bits";
@@ -6,13 +5,14 @@ import { HideValuesToggle } from "@/components/app/hide-values";
 import { PlusIcon, SparkIcon } from "@/components/app/icons";
 import { DetectButton } from "@/components/app/forms";
 import { Card, EmptyState } from "@/components/ui/card";
-import { SubmitButton } from "@/components/ui/form";
 import { requireUser } from "@/lib/auth/session";
 import { formatDayShort } from "@/lib/domain/dates";
 import { FREQUENCY_LABEL, monthlyEquivalentCents } from "@/lib/domain/recurrence";
 import { listSubscriptions } from "@/lib/repositories/reads";
 import { UpdatedAt } from "@/components/app/couple";
 import { Money } from "@/components/app/money";
+import { PickLink } from "@/components/app/pick-link";
+import { TapButton, TapForm } from "@/components/app/tap";
 import { lastSyncAt, loadSharedPlans } from "@/lib/application/couple-data";
 import { getHousehold } from "@/lib/application/household";
 import { loadTaggedOutside } from "@/lib/application/subscriptions";
@@ -20,23 +20,19 @@ import type { Subscription } from "@/lib/types";
 
 export const metadata = { title: "Assinaturas · Prumo" };
 
-function StatusButton({ id, status, label, variant = "outline" }: { id: string; status: string; label: string; variant?: "default" | "outline" | "ghost" }) {
+function StatusButton({ id, status, label, variant = "outline", gone }: { id: string; status: string; label: string; variant?: "default" | "outline" | "ghost"; gone?: boolean }) {
   return (
-    <form action={subscriptionStatusAction}>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="status" value={status} />
-      <SubmitButton variant={variant} pendingText="…" className="w-full">{label}</SubmitButton>
-    </form>
+    <TapForm action={subscriptionStatusAction} fields={{ id, status }} gone={gone}>
+      <TapButton variant={variant} busy={`${label} ✓`} className="w-full">{label}</TapButton>
+    </TapForm>
   );
 }
 
 function TaggedButton({ keyName, decision, label, variant = "outline" }: { keyName: string; decision: "add" | "ignore"; label: string; variant?: "default" | "outline" }) {
   return (
-    <form action={taggedSubscriptionAction}>
-      <input type="hidden" name="key" value={keyName} />
-      <input type="hidden" name="decision" value={decision} />
-      <SubmitButton variant={variant} pendingText="…" className="w-full">{label}</SubmitButton>
-    </form>
+    <TapForm action={taggedSubscriptionAction} fields={{ key: keyName, decision }} gone={decision === "ignore"}>
+      <TapButton variant={variant} busy={`${label} ✓`} className="w-full">{label}</TapButton>
+    </TapForm>
   );
 }
 
@@ -92,9 +88,9 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
             {([["minhas", "Minhas"], ["nossas", "Nossas"]] as const).map(([value, label]) => {
               const active = (ours ? "nossas" : "minhas") === value;
               return (
-                <Link key={value} href={`/subscriptions?aba=${value}`} aria-current={active ? "page" : undefined} className={active ? "flex min-h-10 items-center justify-center rounded-full bg-card text-sm font-semibold text-primary no-underline shadow-[0_1px_3px_rgba(18,21,18,0.1)]" : "flex min-h-10 items-center justify-center rounded-full text-sm font-medium text-muted-foreground no-underline hover:text-foreground"}>
+                <PickLink key={value} group="subscriptions" warm active={active} href={`/subscriptions?aba=${value}`} className="flex min-h-10 items-center justify-center rounded-full text-sm no-underline" on="bg-card font-semibold text-primary shadow-[0_1px_3px_rgba(18,21,18,0.1)]" off="font-medium text-muted-foreground hover:text-foreground">
                   {label}
-                </Link>
+                </PickLink>
               );
             })}
           </nav>
@@ -119,7 +115,7 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
                   </p>
                   <div className={sub.user_id && sub.user_id !== user.id ? "hidden" : "grid grid-cols-2 gap-2"}>
                     <StatusButton id={sub.id} status="active" label="É assinatura" variant="default" />
-                    <StatusButton id={sub.id} status="rejected" label="Não é" />
+                    <StatusButton id={sub.id} status="rejected" label="Não é" gone />
                   </div>
                 </Row>
               ))}

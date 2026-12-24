@@ -3,13 +3,14 @@ import { formatBRL } from "@domain/money";
 import { useLocalSearchParams } from "expo-router";
 import { Pressable, View } from "react-native";
 
-import { useAction } from "@/lib/query";
+import { useTaps } from "@/lib/query";
 import { Amount, Avatar, SegmentBar, SpaceChip, UpdatedAt } from "@/ui/finance";
 import { Card, Flex, ListGroup, PageHeader, Pill, Press, Row, SectionHeader, TextLink, Txt } from "@/ui/kit";
 import { Screen } from "@/ui/screen";
 import { colors, PERSON_BG, PERSON_TINT, radius, type Person } from "@/ui/theme";
 
 type Owner = "ours" | "holder" | "partner";
+const NEXT: Record<Owner, Owner> = { ours: "holder", holder: "partner", partner: "ours" };
 type SplitLine = { id: string; title: string; remaining: number; date: string; freeMoney: boolean; category: string; categoryOnlyMine: boolean; cents: number; credit: boolean; who: Person | null; canChange: boolean; next: Owner; nextName: string };
 type Data = {
   cardId: string;
@@ -51,7 +52,15 @@ export default function SplitInvoice() {
 }
 
 function SplitView({ d }: { d: Data }) {
-  const cycle = useAction("cycleOwner");
+  const cycle = useTaps("cycleOwner");
+  // The marker after the taps: the row changes group when the server's data arrives.
+  const ownerOf = (line: SplitLine) => {
+    const tapped = cycle.tapped(line.id) as Owner | undefined;
+    if (!tapped) return line;
+    const next = NEXT[tapped];
+    return { ...line, who: person(tapped), next, nextName: person(next)?.name ?? "Nosso" };
+  };
+  const person = (owner: Owner) => (owner === "ours" ? null : owner === "holder" ? d.holder : d.other);
   const returnTo = `/cards/${d.cardId}/split?m=${d.offset}`;
   return (
     <>
@@ -110,7 +119,7 @@ function SplitView({ d }: { d: Data }) {
           <SectionHeader title={group.title} action={<Txt size={14} weight="medium" tabular>{formatBRL(group.total)}</Txt>} />
           {group.lines.length > 0 ? (
             <ListGroup>
-              {group.lines.map((line) => (
+              {group.lines.map(ownerOf).map((line) => (
                 <View key={line.id} style={{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingRight: 4, paddingVertical: 12 }}>
                   <Press href={`/transactions/${line.id}`} style={{ flex: 1, minWidth: 0 }}>
                     <Txt size={15} weight="medium" numberOfLines={1}>{line.title}</Txt>
@@ -124,9 +133,8 @@ function SplitView({ d }: { d: Data }) {
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`De quem é: ${line.who ? line.who.name : "Nosso"}. Tocar muda para ${line.nextName}`}
-                      disabled={cycle.pending}
-                      onPress={() => cycle.run({ id: line.id, next: line.next, returnTo })}
-                      style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: cycle.pending ? 0.5 : 1 }}
+                      onPress={() => cycle.tap(line.id, line.next, { id: line.id, next: line.next, returnTo })}
+                      style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
                     >
                       <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: line.who ? PERSON_TINT[line.who.color] : colors.secondary }}>
                         <Txt size={11} weight="semibold" color={line.who ? PERSON_BG[line.who.color] : colors.primary}>{line.who ? line.who.initial : "N"}</Txt>

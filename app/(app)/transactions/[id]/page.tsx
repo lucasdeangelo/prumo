@@ -96,7 +96,7 @@ export default async function TransactionPage({ params, searchParams }: { params
       {erro ? <p role="alert" className="rounded-[10px] bg-danger-bg px-3 py-2 text-sm text-danger">{erro.slice(0, 120)}</p> : null}
       <form action={deleteTransactionAction}>
         <input type="hidden" name="id" value={tx.id} />
-        <SubmitButton variant="ghost" pendingText="Excluindo…" className="w-full text-danger">
+        <SubmitButton goes="tab" variant="ghost" pendingText="Excluindo…" className="w-full text-danger">
           {editableFacts ? "Excluir movimentação" : "Ocultar movimentação importada"}
         </SubmitButton>
       </form>

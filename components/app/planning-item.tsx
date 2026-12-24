@@ -5,10 +5,11 @@ import { chooseQuoteAction, deleteQuoteAction, linkPaymentAction, unlinkPaymentA
 import { SectionHeader } from "@/components/app/bits";
 import { ChevronRightIcon } from "@/components/app/icons";
 import { Money } from "@/components/app/money";
-import { AddRow, RemoveButton } from "@/components/app/planning-attach";
+import { AddRow } from "@/components/app/planning-attach";
 import { cardBox, Cost, listBox, Photo } from "@/components/app/planning-bits";
 import { ActionForm } from "@/components/app/planning-form";
 import { QuoteForm } from "@/components/app/planning-forms";
+import { TapForm, TapOption, TapRemove, TapWhen } from "@/components/app/tap";
 import { buttonVariants } from "@/components/ui/button";
 import type { PlanningDebit, PlanningFile, PlanningFull, PlanningItem, PlanningPayment } from "@/lib/application/planning";
 import { formatDayShort } from "@/lib/domain/dates";
@@ -64,11 +65,12 @@ export function QuotesSection({ item }: { item: PlanningItem }) {
           {item.quotes.map((q) => (
             <li key={q.id} className="flex items-center gap-2 py-1.5 pl-4 pr-1">
               <span className="min-w-0 flex-1"><span className="block truncate text-[15px]">{q.supplier}</span><span className="tabular block text-[13px] text-muted-foreground"><Money cents={q.amount_cents} /></span></span>
-              <form action={chooseQuoteAction}>
-                <input type="hidden" name="id" value={q.id} />
-                <button type="submit" aria-pressed={q.chosen} className={cn("min-h-11 rounded-full border px-3.5 text-[13px] font-medium", q.chosen ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground")}>{q.chosen ? "Escolhido" : "Escolher"}</button>
-              </form>
-              <RemoveButton action={deleteQuoteAction} id={q.id} label={`Apagar o orçamento de ${q.supplier}`} />
+              <TapForm action={chooseQuoteAction} fields={{ item: item.id }}>
+                <TapOption name="quote" value={q.id} clears current={q.chosen ? q.id : ""} className="min-h-11 rounded-full border px-3.5 text-[13px] font-medium" on="border-foreground bg-foreground text-background" off="border-border hover:border-foreground">
+                  <TapWhen name="quote" value={q.id} current={q.chosen ? q.id : ""} then="Escolhido" otherwise="Escolher" />
+                </TapOption>
+              </TapForm>
+              <TapRemove action={deleteQuoteAction} id={q.id} label={`Apagar o orçamento de ${q.supplier}`} />
             </li>
           ))}
         </ul>
@@ -106,7 +108,7 @@ export function LinkedSection({ planning, item, suggestions }: { planning: Plann
                 <span className="block truncate text-[12px] text-muted-foreground">{[formatDayShort(p.paid_on!), p.account_label, p.label].filter(Boolean).join(" · ")}</span>
               </span>
               <span className="tabular text-[13px] font-medium">− <Money cents={p.amount_cents} /></span>
-              <RemoveButton action={unlinkPaymentAction} id={p.id} label={`Desligar o débito de ${p.label}`} />
+              <TapRemove action={unlinkPaymentAction} id={p.id} label={`Desligar o débito de ${p.label}`} />
             </li>
           ))}
         </ul>

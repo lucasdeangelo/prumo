@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -37,6 +36,7 @@ import {
 import { purchaseCtx, type Ctx } from "@/lib/application/purchases";
 import { DomainError } from "@/lib/application/transactions";
 import { requireUser } from "@/lib/auth/session";
+import { changed } from "@/lib/changed";
 import { isIsoDate } from "@/lib/domain/dates";
 import { parseBRL } from "@/lib/domain/money";
 import { PLANNING_KINDS, TEMPLATES } from "@/lib/domain/planning";
@@ -81,17 +81,15 @@ async function context(wanted?: "meu" | "nosso"): Promise<Ctx> {
   return purchaseCtx(user.id, wanted ?? (await currentSpace()));
 }
 
-const refresh = () => revalidatePath("/plans", "layout");
-
 /** One-tap actions (check, delete, choose). A row that is already gone just disappears on refresh. */
-async function tap(run: (ctx: Ctx) => Promise<void>) {
+async function tap(formData: FormData, run: (ctx: Ctx) => Promise<void>) {
   const ctx = await context();
   try {
     await run(ctx);
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;
   }
-  refresh();
+  changed(formData);
 }
 
 const idOf = (formData: FormData, name = "id") => String(formData.get(name) ?? "");
@@ -103,7 +101,7 @@ async function submit(run: (ctx: Ctx) => Promise<void>, ok: string): Promise<For
   } catch (error) {
     return { error: friendly(error) };
   }
-  refresh();
+  changed();
   return { ok };
 }
 
@@ -134,8 +132,7 @@ export async function createPlanningAction(_: FormState, formData: FormData): Pr
   }
   // Going back to the list has to show the planning just created.
   (await cookies()).set(SPACE_COOKIE, p.space, SPACE_COOKIE_OPTIONS);
-  refresh();
-  if (p.withGoal) revalidatePath("/overview");
+  changed();
   redirect(`/plans/${id}`);
 }
 
@@ -150,16 +147,16 @@ export async function updatePlanningAction(_: FormState, formData: FormData): Pr
   } catch (error) {
     return { error: friendly(error) };
   }
-  refresh();
+  changed();
   redirect(`/plans/${p.id}`);
 }
 
 export async function planningStatusAction(formData: FormData) {
-  await tap((ctx) => setPlanningStatus(ctx, idOf(formData), formData.get("status") === "done" ? "done" : "active"));
+  await tap(formData, (ctx) => setPlanningStatus(ctx, idOf(formData), formData.get("status") === "done" ? "done" : "active"));
 }
 
 export async function deletePlanningAction(formData: FormData) {
-  await tap((ctx) => deletePlanning(ctx, idOf(formData)));
+  await tap(formData, (ctx) => deletePlanning(ctx, idOf(formData)));
   redirect("/plans");
 }
 
@@ -205,17 +202,17 @@ export async function saveStopAction(_: FormState, formData: FormData): Promise<
   } catch (error) {
     return { error: friendly(error) };
   }
-  refresh();
+  changed();
   redirect(`/plans/${p.planning}/day/${p.day}`);
 }
 
 export async function toggleStopAction(formData: FormData) {
-  await tap((ctx) => toggleStop(ctx, idOf(formData), formData.get("done") === "1"));
+  await tap(formData, (ctx) => toggleStop(ctx, idOf(formData), formData.get("done") === "1"));
 }
 
 export async function deleteStopAction(formData: FormData) {
   const day = String(formData.get("day") ?? "");
-  await tap((ctx) => deleteStop(ctx, idOf(formData)));
+  await tap(formData, (ctx) => deleteStop(ctx, idOf(formData)));
   redirect(`/plans/${idOf(formData, "planning")}${isIsoDate(day) ? `/day/${day}` : ""}`);
 }
 
@@ -248,16 +245,16 @@ export async function saveItemAction(_: FormState, formData: FormData): Promise<
   } catch (error) {
     return { error: friendly(error) };
   }
-  refresh();
+  changed();
   redirect(`/plans/${p.planning}/items/${id}`);
 }
 
 export async function toggleItemAction(formData: FormData) {
-  await tap((ctx) => toggleItem(ctx, idOf(formData), formData.get("done") === "1"));
+  await tap(formData, (ctx) => toggleItem(ctx, idOf(formData), formData.get("done") === "1"));
 }
 
 export async function deleteItemAction(formData: FormData) {
-  await tap((ctx) => deleteItem(ctx, idOf(formData)));
+  await tap(formData, (ctx) => deleteItem(ctx, idOf(formData)));
   redirect(`/plans/${idOf(formData, "planning")}/checklist`);
 }
 
@@ -281,11 +278,11 @@ export async function payPaymentAction(_: FormState, formData: FormData): Promis
 }
 
 export async function unpayPaymentAction(formData: FormData) {
-  await tap((ctx) => setPaymentPaid(ctx, idOf(formData), null));
+  await tap(formData, (ctx) => setPaymentPaid(ctx, idOf(formData), null));
 }
 
 export async function deletePaymentAction(formData: FormData) {
-  await tap((ctx) => deletePayment(ctx, idOf(formData)));
+  await tap(formData, (ctx) => deletePayment(ctx, idOf(formData)));
   // Its own screen is gone with it.
   redirect(`/plans/${idOf(formData, "planning")}/items/${idOf(formData, "item")}`);
 }
@@ -299,12 +296,12 @@ export async function linkPaymentAction(_: FormState, formData: FormData): Promi
   } catch (error) {
     return { error: friendly(error) };
   }
-  refresh();
+  changed();
   redirect(`/plans/${p.planning}/items/${p.item}`);
 }
 
 export async function unlinkPaymentAction(formData: FormData) {
-  await tap((ctx) => unlinkPayment(ctx, idOf(formData)));
+  await tap(formData, (ctx) => unlinkPayment(ctx, idOf(formData)));
 }
 
 // ---------- Quotes, links, files and guests ----------
@@ -318,11 +315,11 @@ export async function addQuoteAction(_: FormState, formData: FormData): Promise<
 }
 
 export async function chooseQuoteAction(formData: FormData) {
-  await tap((ctx) => chooseQuote(ctx, idOf(formData)));
+  await tap(formData, (ctx) => chooseQuote(ctx, idOf(formData, "item"), idOf(formData, "quote") || null));
 }
 
 export async function deleteQuoteAction(formData: FormData) {
-  await tap((ctx) => deleteQuote(ctx, idOf(formData)));
+  await tap(formData, (ctx) => deleteQuote(ctx, idOf(formData)));
 }
 
 function parentOf(formData: FormData): Parent | null {
@@ -340,7 +337,7 @@ export async function addLinkAction(_: FormState, formData: FormData): Promise<F
 }
 
 export async function deleteLinkAction(formData: FormData) {
-  await tap((ctx) => deleteLink(ctx, idOf(formData)));
+  await tap(formData, (ctx) => deleteLink(ctx, idOf(formData)));
 }
 
 export async function addFileAction(_: FormState, formData: FormData): Promise<FormState> {
@@ -353,7 +350,7 @@ export async function addFileAction(_: FormState, formData: FormData): Promise<F
 }
 
 export async function deleteFileAction(formData: FormData) {
-  await tap((ctx) => deleteFile(ctx, idOf(formData)));
+  await tap(formData, (ctx) => deleteFile(ctx, idOf(formData)));
 }
 
 export async function addGuestAction(_: FormState, formData: FormData): Promise<FormState> {
@@ -366,9 +363,9 @@ export async function addGuestAction(_: FormState, formData: FormData): Promise<
 export async function guestStatusAction(formData: FormData) {
   const status = z.enum(["pending", "yes", "no"]).safeParse(formData.get("status"));
   if (!status.success) return;
-  await tap((ctx) => setGuestStatus(ctx, idOf(formData), status.data));
+  await tap(formData, (ctx) => setGuestStatus(ctx, idOf(formData), status.data));
 }
 
 export async function deleteGuestAction(formData: FormData) {
-  await tap((ctx) => deleteGuest(ctx, idOf(formData)));
+  await tap(formData, (ctx) => deleteGuest(ctx, idOf(formData)));
 }

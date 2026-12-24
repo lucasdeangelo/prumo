@@ -1,12 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { createManualInvestment, deleteManualInvestment, MANUAL_KINDS, recordManualMovement, type ManualKind, type MovementInput } from "@/lib/application/manual-investments";
 import { DomainError } from "@/lib/application/transactions";
 import { requireUser } from "@/lib/auth/session";
+import { changed } from "@/lib/changed";
 import { isIsoDate } from "@/lib/domain/dates";
 import { parseBRL } from "@/lib/domain/money";
 
@@ -64,7 +64,7 @@ export async function createManualInvestmentAction(_: ManualState, formData: For
   } catch (error) {
     return friendly(error);
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect(`/investments/${id}`);
 }
 
@@ -98,7 +98,7 @@ export async function recordMovementAction(_: ManualState, formData: FormData): 
   } catch (error) {
     return friendly(error);
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect(`/investments/${id.data}`);
 }
 
@@ -112,6 +112,6 @@ export async function deleteManualAction(formData: FormData) {
       if (!(error instanceof DomainError)) throw error;
     }
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect("/investments");
 }

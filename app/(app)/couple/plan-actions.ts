@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -9,6 +8,7 @@ import { getHousehold, propose } from "@/lib/application/household";
 import { confirmGoal, contribute, createApprovalRequest, createGoal, markTalked, respondApproval, setBudgetAlerts, withdrawApproval } from "@/lib/application/plans";
 import { markRetroPoint, recordMonthSettlement } from "@/lib/application/retro";
 import { DomainError } from "@/lib/application/transactions";
+import { changed, changedTo } from "@/lib/changed";
 import { addMonths, isIsoDate, todayIn } from "@/lib/domain/dates";
 import { parseBRL } from "@/lib/domain/money";
 
@@ -41,15 +41,14 @@ export async function proposeBudgetAction(_: PlanState, formData: FormData): Pro
   } catch (error) {
     return { error: friendly(error) };
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect("/couple/budget?enviado=1");
 }
 
 export async function toggleBudgetAlertsAction(formData: FormData) {
   const { user } = await requireUser();
   await setBudgetAlerts(user.id, formData.get("enabled") === "1");
-  revalidatePath("/couple/budget");
-  redirect("/couple/budget");
+  changedTo(formData, "/couple/budget");
 }
 
 // ---------- Goals ----------
@@ -93,7 +92,7 @@ export async function createGoalAction(_: PlanState, formData: FormData): Promis
   } catch (error) {
     return { error: friendly(error) };
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect(`/couple/goals/${id}`);
 }
 
@@ -101,7 +100,7 @@ export async function confirmGoalAction(formData: FormData) {
   const { user } = await requireUser();
   const id = z.uuid().parse(formData.get("id"));
   await confirmGoal(user.id, id);
-  revalidatePath("/", "layout");
+  changed();
   redirect(`/couple/goals/${id}`);
 }
 
@@ -117,7 +116,7 @@ export async function contributeAction(_: PlanState, formData: FormData): Promis
   } catch (error) {
     return { error: friendly(error) };
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect(reached ? `/couple/goals/${id.data}/milestone/${reached}` : `/couple/goals/${id.data}`);
 }
 
@@ -130,7 +129,7 @@ export async function proposeThresholdAction(_: PlanState, formData: FormData): 
   if (raw && !cents) return { error: "Valor inválido." };
   try {
     const { applied } = await propose(user.id, "approval_threshold", { amountCents: cents });
-    revalidatePath("/", "layout");
+    changed();
     return { ok: applied ? "Combinado salvo." : "Enviado. Muda quando seu par confirmar." };
   } catch (error) {
     return { error: friendly(error) };
@@ -165,7 +164,7 @@ export async function requestApprovalAction(_: PlanState, formData: FormData): P
   } catch (error) {
     return { error: friendly(error) };
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect(`/couple/approvals/${id}`);
 }
 
@@ -179,7 +178,7 @@ export async function respondApprovalAction(formData: FormData) {
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect("/couple/approvals");
 }
 
@@ -187,14 +186,14 @@ export async function markTalkedAction(formData: FormData) {
   const { user } = await requireUser();
   const id = z.uuid().parse(formData.get("id"));
   await markTalked(user.id, id, String(formData.get("outcome") ?? "").trim().slice(0, 280) || null);
-  revalidatePath("/couple/approvals");
+  changed();
   redirect("/couple/approvals");
 }
 
 export async function withdrawApprovalAction(formData: FormData) {
   const { user } = await requireUser();
   await withdrawApproval(user.id, z.uuid().parse(formData.get("id")));
-  revalidatePath("/couple/approvals");
+  changed();
   redirect("/couple/approvals");
 }
 
@@ -214,7 +213,7 @@ export async function proposeFreeMoneyAction(_: PlanState, formData: FormData): 
   } catch (error) {
     return { error: friendly(error) };
   }
-  revalidatePath("/", "layout");
+  changed();
   return { ok: `Proposta enviada para ${household.partner.name}.` };
 }
 
@@ -224,15 +223,14 @@ export async function markRetroPointAction(formData: FormData) {
   const { user } = await requireUser();
   const month = z.string().regex(/^\d{4}-\d{2}$/).parse(formData.get("month"));
   await markRetroPoint(user.id, month, String(formData.get("key") ?? ""));
-  revalidatePath(`/couple/retro/${month}`);
-  redirect(`/couple/retro/${month}/talk`);
+  changedTo(formData, `/couple/retro/${month}/talk`);
 }
 
 export async function finishRetroAction(formData: FormData) {
   const { user } = await requireUser();
   const month = z.string().regex(/^\d{4}-\d{2}$/).parse(formData.get("month"));
   await markRetroPoint(user.id, month, "__done__");
-  revalidatePath("/", "layout");
+  changed();
   redirect(`/couple/retro/${month}`);
 }
 
@@ -244,6 +242,6 @@ export async function settleMonthAction(formData: FormData) {
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;
   }
-  revalidatePath(`/couple/retro/${month}`);
+  changed();
   redirect(`/couple/retro/${month}`);
 }

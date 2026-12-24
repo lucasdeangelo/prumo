@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/app/bits";
 import { ShareImageButton } from "@/components/app/share-image";
 import { Card, EmptyState } from "@/components/ui/card";
 import { MaskedText } from "@/components/app/money";
+import { TapButton, TapForm } from "@/components/app/tap";
 import { SubmitButton } from "@/components/ui/form";
 import { requireUser } from "@/lib/auth/session";
 import { getHousehold } from "@/lib/application/household";
@@ -48,11 +49,9 @@ export default async function TalkPage({ params }: { params: Promise<{ month: st
               {done ? (
                 <span className="w-fit rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">Conversamos</span>
               ) : (
-                <form action={markRetroPointAction}>
-                  <input type="hidden" name="month" value={month} />
-                  <input type="hidden" name="key" value={point.key} />
-                  <SubmitButton variant="ghost" className="px-0 text-primary">Marcar como conversado</SubmitButton>
-                </form>
+                <TapForm action={markRetroPointAction} fields={{ month, key: point.key }}>
+                  <TapButton variant="ghost" busy="Conversamos ✓" className="px-0 text-primary">Marcar como conversado</TapButton>
+                </TapForm>
               )}
             </Card>
           );

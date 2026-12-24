@@ -6,6 +6,7 @@ import { Amount, PageHeader, SectionHeader } from "@/components/app/bits";
 import { Avatar, PERSON_BG, PERSON_TINT, SegmentBar, SpaceChip, UpdatedAt } from "@/components/app/couple";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/app/money";
+import { TapCycle, TapForm } from "@/components/app/tap";
 import { requireUser } from "@/lib/auth/session";
 import { householdCards, loadInvoice, type InvoiceLine, type InvoiceOwner } from "@/lib/application/cards";
 import { lastSyncAt } from "@/lib/application/couple-data";
@@ -16,7 +17,8 @@ import { transactionLabel } from "@/lib/types";
 export const metadata = { title: "Fatura compartilhada · Prumo" };
 
 const monthShort = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" });
-const NEXT: Record<InvoiceOwner, InvoiceOwner> = { ours: "holder", holder: "partner", partner: "ours" };
+// Order of the taps on the owner marker.
+const OWNERS: InvoiceOwner[] = ["ours", "holder", "partner"];
 
 export default async function SplitInvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ m?: string }> }) {
   const { id } = await params;
@@ -32,6 +34,22 @@ export default async function SplitInvoicePage({ params, searchParams }: { param
   const holder = card.user_id === user.id ? household.me : partner;
   const other = card.user_id === user.id ? partner : household.me;
   const person = (owner: InvoiceOwner) => (owner === "ours" ? null : owner === "holder" ? holder : other);
+  const owners = OWNERS.map((owner, i) => {
+    const who = person(owner);
+    const name = (o: InvoiceOwner) => person(o)?.name ?? "Nosso";
+    return {
+      value: owner,
+      label: `De quem é: ${name(owner)}. Tocar muda para ${name(OWNERS[(i + 1) % OWNERS.length])}`,
+      look: (
+        <span
+          className="flex size-7 items-center justify-center rounded-full text-[11px] font-semibold"
+          style={who ? { background: PERSON_TINT[who.color], color: PERSON_BG[who.color] } : { background: "var(--secondary)", color: "var(--primary)" }}
+        >
+          {who ? who.initial : "N"}
+        </span>
+      ),
+    };
+  });
   const syncedAt = await lastSyncAt([card.user_id]);
   const returnTo = `/cards/${card.id}/split?m=${offset}`;
   const groups: Array<{ owner: InvoiceOwner; title: string; total: number; lines: InvoiceLine[] }> = [
@@ -124,23 +142,9 @@ export default async function SplitInvoicePage({ params, searchParams }: { param
                     </Link>
                     <Amount cents={line.fact.amount_cents} type={line.fact.type === "credit" ? "in" : undefined} className="text-[15px]" />
                     {canChange ? (
-                      <form action={cycleOwnerAction}>
-                        <input type="hidden" name="id" value={line.fact.id} />
-                        <input type="hidden" name="next" value={NEXT[line.owner]} />
-                        <input type="hidden" name="returnTo" value={returnTo} />
-                        <button
-                          type="submit"
-                          aria-label={`De quem é: ${who ? who.name : "Nosso"}. Tocar muda para ${NEXT[line.owner] === "ours" ? "Nosso" : NEXT[line.owner] === "holder" ? holder.name : other.name}`}
-                          className="flex size-11 items-center justify-center"
-                        >
-                          <span
-                            className="flex size-7 items-center justify-center rounded-full text-[11px] font-semibold"
-                            style={who ? { background: PERSON_TINT[who.color], color: PERSON_BG[who.color] } : { background: "var(--secondary)", color: "var(--primary)" }}
-                          >
-                            {who ? who.initial : "N"}
-                          </span>
-                        </button>
-                      </form>
+                      <TapForm action={cycleOwnerAction} fields={{ id: line.fact.id, returnTo }}>
+                        <TapCycle name="next" current={line.owner} choices={owners} />
+                      </TapForm>
                     ) : who ? (
                       <span className="flex size-11 items-center justify-center"><Avatar person={who} size={28} /></span>
                     ) : null}

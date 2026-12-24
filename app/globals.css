@@ -88,6 +88,11 @@ body { background: var(--background); color: var(--foreground); font-family: var
 }
 
 @layer components {
+  /* One-tap removals (components/app/tap.tsx): the row goes away on the tap. */
+  li:has([data-gone]), [data-row]:has([data-gone]) { display: none !important; }
+  /* A filter, month or space was tapped: what is about to change steps back until the data arrives. */
+  main > div > * { transition: opacity 0.15s; }
+  main > div:has([data-going]) > :not(header):not(:has([data-going])) { opacity: 0.4; pointer-events: none; }
   .tabular { font-variant-numeric: tabular-nums; }
   /* "Esconder valores" (components/app/money.tsx): the toggle sets data-hide-values on <html>. */
   .money { white-space: nowrap; }

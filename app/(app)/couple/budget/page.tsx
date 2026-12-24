@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app/bits";
 import { BudgetBar, SpaceChip, UpdatedAt } from "@/components/app/couple";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Money } from "@/components/app/money";
+import { TapSwitch } from "@/components/app/tap";
 import { requireUser } from "@/lib/auth/session";
 import { budgetOverview, loadCoupleContext } from "@/lib/application/couple-data";
 import { listProposals } from "@/lib/application/household";
@@ -110,18 +111,7 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
             ))}
           </ul>
 
-          <form action={toggleBudgetAlertsAction}>
-            <button type="submit" name="enabled" value={household.budgetAlerts ? "0" : "1"} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-left">
-              <span>
-                <span className="block text-[15px] font-medium">Avisar os dois em 80% e 100%</span>
-                <span className="block text-[13px] text-muted-foreground">Uma notificação por categoria, sem repetir</span>
-              </span>
-              <span aria-hidden="true" className={cn("flex h-6 w-10 shrink-0 items-center rounded-full p-0.5", household.budgetAlerts ? "justify-end bg-primary" : "justify-start bg-[#cdd0ca]")}>
-                <span className="size-5 rounded-full bg-white" />
-              </span>
-              <span className="sr-only">{household.budgetAlerts ? "Ligado" : "Desligado"}</span>
-            </button>
-          </form>
+          <TapSwitch action={toggleBudgetAlertsAction} fields={{}} name="enabled" on={household.budgetAlerts} title="Avisar os dois em 80% e 100%" hint="Uma notificação por categoria, sem repetir" className="rounded-2xl border border-border bg-card px-4 py-3" />
           <p className="text-center text-[13px] text-muted-foreground">Entra aqui só o que está marcado como Nosso. Gastos do espaço Meu não contam.</p>
         </>
       )}

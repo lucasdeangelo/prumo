@@ -11,6 +11,7 @@ import { AddressBox, cardBox, Responsible } from "@/components/app/planning-bits
 import { TagHeader } from "@/components/app/planning-detail";
 import { PaymentForm } from "@/components/app/planning-forms";
 import { AmountCard, LinkedSection, PhotoGrid, QuotesSection } from "@/components/app/planning-item";
+import { TapButton, TapForm } from "@/components/app/tap";
 import { buttonVariants } from "@/components/ui/button";
 import { debitMatches, strongMatch } from "@/lib/application/planning";
 import { formatDayShort } from "@/lib/domain/dates";
@@ -77,11 +78,9 @@ export default async function PlanningItemPage({ params }: { params: Promise<{ i
         {next ? (
           <Link href={`${base}/items/${item.id}/payments/${next.id}`} className={buttonVariants({ className: "px-3 no-underline hover:text-primary-foreground" })}>Marcar parcela paga</Link>
         ) : (
-          <form action={toggleItemAction}>
-            <input type="hidden" name="id" value={item.id} />
-            <input type="hidden" name="done" value={done ? "0" : "1"} />
-            <button type="submit" className={buttonVariants({ variant: done ? "secondary" : "default", className: "w-full" })}>{done ? "Reabrir item" : "Marcar como feito"}</button>
-          </form>
+          <TapForm action={toggleItemAction} fields={{ id: item.id, done: done ? "0" : "1" }}>
+            <TapButton variant={done ? "secondary" : "default"} busy={done ? "Reaberto" : "Feito ✓"} className="w-full">{done ? "Reabrir item" : "Marcar como feito"}</TapButton>
+          </TapForm>
         )}
       </div>
     </div>

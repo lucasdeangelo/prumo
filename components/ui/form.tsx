@@ -1,9 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { useFormStatus } from "react-dom";
+import { createPortal, useFormStatus } from "react-dom";
 
+import { Outline } from "@/components/app/outline";
 import { Button } from "@/components/ui/button";
+import type { RouteKind } from "@/lib/client/route-kind";
 import { cn } from "@/lib/utils";
 
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
@@ -28,12 +30,26 @@ export function Select({ className, ...props }: React.ComponentProps<"select">) 
   return <select className={cn(control, "appearance-auto pr-8", className)} {...props} />;
 }
 
-export function SubmitButton({ children, pendingText = "Salvando…", className, variant }: { children: React.ReactNode; pendingText?: string; className?: string; variant?: "default" | "secondary" | "outline" | "ghost" }) {
+/** `goes`: the action leads to another screen, and its outline shows on the tap. After an error it leaves, with the fields as they were. */
+export function SubmitButton({ children, pendingText = "Salvando…", className, variant, goes }: { children: React.ReactNode; pendingText?: string; className?: string; variant?: "default" | "secondary" | "outline" | "ghost"; goes?: RouteKind }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} className={className} variant={variant}>
-      {pending ? pendingText : children}
-    </Button>
+    <>
+      <Button type="submit" disabled={pending} className={className} variant={variant}>
+        {pending ? pendingText : children}
+      </Button>
+      {goes && pending ? <Passage kind={goes} /> : null}
+    </>
+  );
+}
+
+/** Covers the screen (not the tab bar) with the outline of the next one while an action leads to it. */
+export function Passage({ kind }: { kind: RouteKind }) {
+  return createPortal(
+    <div data-passage="" className="fixed inset-x-0 bottom-0 top-[3px] z-20 overflow-hidden bg-background">
+      <div className="mx-auto w-full max-w-2xl px-5 pt-[max(25px,env(safe-area-inset-top))]"><Outline kind={kind} /></div>
+    </div>,
+    document.body,
   );
 }
 

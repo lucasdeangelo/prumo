@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
 
 import { editCardItemAction, type CardsState } from "@/app/(app)/cards/actions";
+import { SaveForm, useSave } from "@/components/app/save-form";
 import { Field, FormMessage, Input, Segmented, Select, SubmitButton } from "@/components/ui/form";
 
 /** Tag, name and owner of a card purchase the bank still shows as pending. */
@@ -17,9 +17,9 @@ export function CardItemForm({
   partnerName: string | null;
   returnTo: string;
 }) {
-  const [state, action] = useActionState<CardsState, FormData>(editCardItemAction, undefined);
+  const [state, action] = useSave<CardsState>(editCardItemAction);
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <input type="hidden" name="accountId" value={item.accountId} />
       <input type="hidden" name="providerId" value={item.providerId} />
       <input type="hidden" name="returnTo" value={returnTo} />
@@ -39,7 +39,7 @@ export function CardItemForm({
       </Field>
       <Field label="Descrição"><Input name="description" defaultValue={item.description} maxLength={120} placeholder="Como o banco escreveu" /></Field>
       <FormMessage state={state} />
-      <SubmitButton className="w-full">Salvar</SubmitButton>
-    </form>
+      <SubmitButton goes="inner" className="w-full">Salvar</SubmitButton>
+    </SaveForm>
   );
 }

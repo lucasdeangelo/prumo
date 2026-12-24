@@ -3,7 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { useAction } from "@/lib/query";
+import { useAction, useTaps } from "@/lib/query";
 import { CheckIcon, TargetIcon } from "@/ui/icons";
 import { AssetTile, Evolution, GainPill, LinkCard, UP, DOWN, type AssetClass, type EvolutionPoint } from "@/ui/investments";
 import { Button, ListGroup, PageHeader, Press, Row, SectionHeader, Segmented, TextLink, Txt } from "@/ui/kit";
@@ -178,10 +178,12 @@ function ManualActions({ id, how }: { id: string; how: "index" | "quote" | "tota
   );
 }
 
-function Preferences({ id, p, manual }: { id: string; p: NonNullable<Data["preferences"]>; manual: boolean }) {
+function Preferences({ id, p: saved, manual }: { id: string; p: NonNullable<Data["preferences"]>; manual: boolean }) {
   const pref = useAction("investmentPreference");
+  const { tapped, tap } = useTaps("investmentPreference");
+  const p = { ...saved, scope: (tapped("scope") as typeof saved.scope | undefined) ?? saved.scope, visibility: (tapped("visibility") as typeof saved.visibility | undefined) ?? saved.visibility };
   const remove = useAction("deleteManual");
-  const set = (field: "scope" | "visibility" | "include", value: string) => pref.run({ id, field, value, returnTo: field === "include" ? "/investments" : `/investments/${id}` });
+  const set = (field: "scope" | "visibility", value: string) => tap(field, value, { id, field, value, returnTo: `/investments/${id}` });
   return (
     <View style={[box, { padding: 18, gap: 16 }]}>
       <Txt size={16} weight="semibold">Este investimento</Txt>
@@ -205,7 +207,7 @@ function Preferences({ id, p, manual }: { id: string; p: NonNullable<Data["prefe
         </View>
       ) : (
         <View style={{ gap: 4 }}>
-          <Button variant="ghost" pending={pref.pending} onPress={() => set("include", "false")}>Não trazer este investimento</Button>
+          <Button variant="ghost" pending={pref.pending} onPress={() => pref.run({ id, field: "include", value: "false", returnTo: "/investments" })}>Não trazer este investimento</Button>
           <Txt size={12} color={colors.mutedForeground} center>Some das telas e dos totais. Dá para trazer de volta em Ajustes → Conexões.</Txt>
         </View>
       )}

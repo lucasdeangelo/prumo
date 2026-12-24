@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -8,6 +7,7 @@ import { requireUser } from "@/lib/auth/session";
 import { editPendingItem } from "@/lib/application/card-edits";
 import { recordInvoiceSettlement, setAutoOurs, setInvoiceOwner } from "@/lib/application/cards";
 import { DomainError } from "@/lib/application/transactions";
+import { changed, changedTo } from "@/lib/changed";
 import { safeRelativePath } from "@/lib/safe-path";
 
 export type CardsState = { error?: string; ok?: string } | undefined;
@@ -29,8 +29,7 @@ export async function cycleOwnerAction(formData: FormData) {
       if (!(error instanceof DomainError)) throw error;
     }
   }
-  revalidatePath("/", "layout");
-  redirect(back(formData, "/cards"));
+  changedTo(formData, back(formData, "/cards"));
 }
 
 export async function batchOwnerAction(_: CardsState, formData: FormData): Promise<CardsState> {
@@ -49,7 +48,7 @@ export async function batchOwnerAction(_: CardsState, formData: FormData): Promi
   } catch (error) {
     return { error: error instanceof DomainError ? error.message : "Não foi possível aplicar." };
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect(back(formData, "/cards"));
 }
 
@@ -65,7 +64,7 @@ export async function settleInvoiceAction(formData: FormData) {
       if (!(error instanceof DomainError)) throw error;
     }
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect(back(formData, "/cards"));
 }
 
@@ -94,6 +93,6 @@ export async function editCardItemAction(_: CardsState, formData: FormData): Pro
   } catch (error) {
     return { error: error instanceof DomainError ? error.message : "Não foi possível salvar." };
   }
-  revalidatePath("/", "layout");
+  changed();
   redirect(back(formData, "/cards"));
 }

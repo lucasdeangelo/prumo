@@ -1,4 +1,4 @@
-import { useAction } from "@/lib/query";
+import { useAction, useTaps } from "@/lib/query";
 import { Pair, useFields } from "@/ui/forms";
 import { Amount, VisibilityBadge } from "@/ui/finance";
 import { Button, Card, CardTitle, EmptyState, Field, Flex, FormMessage, Input, ListGroup, PageHeader, Row, Stack, Txt } from "@/ui/kit";
@@ -13,20 +13,21 @@ export default function ManualAccounts() {
 }
 
 function ManualAccountsView({ d }: { d: Data }) {
-  const archive = useAction("archiveAccount");
+  const archive = useTaps("archiveAccount");
+  const manual = d.manual.filter((a) => !archive.tapped(a.id));
   return (
     <>
       <PageHeader title="Contas manuais" subtitle="Carteira, dinheiro guardado, contas sem Open Finance" back="/settings" />
-      {d.manual.length > 0 ? (
+      {manual.length > 0 ? (
         <ListGroup>
-          {d.manual.map((a) => (
+          {manual.map((a) => (
             <Row key={a.id} style={{ minHeight: 56, paddingLeft: 16, paddingRight: 4, paddingVertical: 12 }}>
               <Flex>
                 <Txt size={15} weight="medium" numberOfLines={1}>{a.name}</Txt>
                 {d.partnerName ? <View style={{ marginTop: 4 }}><VisibilityBadge kind={a.visibility} /></View> : null}
               </Flex>
               {a.balance_cents !== null ? <Amount cents={a.balance_cents} /> : null}
-              <Button variant="ghost" size="sm" full={false} pending={archive.pending} pendingText="…" onPress={() => archive.run({ id: a.id })}>Arquivar</Button>
+              <Button variant="ghost" size="sm" full={false} onPress={() => archive.tap(a.id, "gone", { id: a.id })}>Arquivar</Button>
             </Row>
           ))}
         </ListGroup>

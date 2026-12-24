@@ -87,7 +87,7 @@ export function NewPlanningForm({ today, partnerName, space, canSave }: { today:
         </fieldset>
       ) : <input type="hidden" name="space" value="meu" />}
 
-      <SubmitButton pendingText="Criando…">Criar planejamento</SubmitButton>
+      <SubmitButton goes="inner" pendingText="Criando…">Criar planejamento</SubmitButton>
     </ActionForm>
   );
 }

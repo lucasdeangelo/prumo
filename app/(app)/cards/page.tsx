@@ -5,6 +5,7 @@ import { Avatar, InstitutionMark, SegmentBar, UpdatedAt } from "@/components/app
 import { HideValuesToggle } from "@/components/app/hide-values";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Money } from "@/components/app/money";
+import { PickLink } from "@/components/app/pick-link";
 import { requireUser } from "@/lib/auth/session";
 import { householdCards, loadInvoice } from "@/lib/application/cards";
 import { lastSyncAt } from "@/lib/application/couple-data";
@@ -104,7 +105,7 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
           const active = inv.card.id === selectedCard.id;
           return (
             <li key={inv.card.id}>
-              <Link href={`/cards?card=${inv.card.id}`} className={cn("flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-foreground no-underline hover:text-foreground", active ? "border-foreground" : "border-border")}>
+              <PickLink group="cards" active={active} href={`/cards?card=${inv.card.id}`} className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-foreground no-underline hover:text-foreground" on="border-foreground" off="border-border">
                 <InstitutionMark name={inv.card.institution ?? inv.card.name} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2 text-[15px] font-medium">
@@ -116,7 +117,7 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
                   </span>
                 </span>
                 <Amount cents={amountOf(inv)} className="text-[15px]" />
-              </Link>
+              </PickLink>
             </li>
           );
         })}
@@ -126,9 +127,9 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
         {tabs.map((o) => {
           const label = cap(monthOnly.format(new Date(`${(o === offset ? selected.period.month : addMonthKey(selected.period.month, o - offset))}-01T00:00:00Z`)));
           return (
-            <Link key={o} href={`/cards?card=${selectedCard.id}&m=${o}`} aria-current={o === offset ? "page" : undefined} className={cn("flex min-h-10 items-center justify-center rounded-full text-sm font-medium no-underline", o === offset ? "bg-card font-semibold text-foreground shadow-[0_1px_3px_rgba(18,21,18,0.1)]" : "text-muted-foreground hover:text-foreground")}>
+            <PickLink key={o} group="invoices" warm active={o === offset} href={`/cards?card=${selectedCard.id}&m=${o}`} className="flex min-h-10 items-center justify-center rounded-full text-sm font-medium no-underline" on="bg-card font-semibold text-foreground shadow-[0_1px_3px_rgba(18,21,18,0.1)]" off="text-muted-foreground hover:text-foreground">
               {label}
-            </Link>
+            </PickLink>
           );
         })}
       </nav>

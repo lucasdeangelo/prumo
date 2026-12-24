@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -15,6 +14,7 @@ import {
   undoImport,
 } from "@/lib/application/statement-import";
 import { DomainError } from "@/lib/application/transactions";
+import { changed } from "@/lib/changed";
 import { MAX_STATEMENT_BYTES } from "@/lib/domain/statement";
 
 export type ImportState = { error?: string; ok?: string } | undefined;
@@ -101,7 +101,7 @@ export async function importRulesAction(formData: FormData) {
   const { user } = await requireUser();
   const draft = id.parse(formData.get("id"));
   await setImportRules(user.id, draft, formData.get("on") === "true");
-  revalidatePath(`/settings/import/${draft}/review`);
+  changed(formData);
 }
 
 /** Fields `tag_<index>` hold the tag chosen on the review screen ("skip" leaves the line out). */
@@ -118,19 +118,19 @@ export async function confirmImportAction(_: ImportState, formData: FormData): P
     await confirmImport(user.id, draft.data, choices);
   });
   if (outcome) return outcome;
-  revalidatePath("/", "layout");
+  changed();
   redirect(`/settings/import/${draft.data}/done`);
 }
 
 export async function undoImportAction(formData: FormData) {
   const { user } = await requireUser();
   await undoImport(user.id, id.parse(formData.get("id")));
-  revalidatePath("/", "layout");
+  changed();
   redirect("/settings/import");
 }
 
 export async function statementReminderAction(formData: FormData) {
   const { user } = await requireUser();
   await setStatementReminder(user.id, id.parse(formData.get("account")), formData.get("on") === "true");
-  revalidatePath("/settings/import");
+  changed(formData);
 }

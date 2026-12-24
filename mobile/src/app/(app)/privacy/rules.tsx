@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 
-import { useAction } from "@/lib/query";
+import { useAction, useTaps } from "@/lib/query";
 import { useFields } from "@/ui/forms";
 import { SpaceChip } from "@/ui/finance";
 import { Button, Card, CardTitle, Checkbox, EmptyState, Field, Flex, FormMessage, Input, ListGroup, PageHeader, Row, SectionHeader, Select, Stack, Txt } from "@/ui/kit";
@@ -20,7 +20,8 @@ export default function PrivacyRules() {
 }
 
 function RulesView({ d }: { d: Data }) {
-  const remove = useAction("deletePrivacyRule");
+  const remove = useTaps("deletePrivacyRule");
+  const rules = d.rules.filter((rule) => !remove.tapped(rule.id));
   return (
     <>
       <Row gap={8}>
@@ -33,17 +34,17 @@ function RulesView({ d }: { d: Data }) {
       </View>
 
       <View style={{ gap: 8 }}>
-        <SectionHeader title={`Regras (${d.rules.length})`} />
-        {d.rules.length > 0 ? (
+        <SectionHeader title={`Regras (${rules.length})`} />
+        {rules.length > 0 ? (
           <ListGroup>
-            {d.rules.map((rule) => (
+            {rules.map((rule) => (
               <Row key={rule.id} style={{ minHeight: 56, paddingLeft: 16, paddingRight: 4, paddingVertical: 12 }}>
                 <Flex>
                   <Txt size={13} color={colors.mutedForeground}>{rule.kind}</Txt>
                   <Txt size={15} weight="medium" numberOfLines={1}>{rule.target}</Txt>
                   <Txt size={13} color={colors.mutedForeground}>{rule.action}</Txt>
                 </Flex>
-                <Pressable accessibilityLabel="Remover regra" disabled={remove.pending} onPress={() => remove.run({ id: rule.id })} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? colors.muted : "transparent" })}>
+                <Pressable accessibilityLabel="Remover regra" onPress={() => remove.tap(rule.id, "gone", { id: rule.id })} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? colors.muted : "transparent" })}>
                   <Txt size={20} color={colors.mutedForeground}>×</Txt>
                 </Pressable>
               </Row>

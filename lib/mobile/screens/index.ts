@@ -1,5 +1,7 @@
 import "server-only";
 
+import { capture } from "@/lib/mobile/http";
+
 import * as cards from "./cards";
 import * as core from "./core";
 import * as couple from "./couple";
@@ -93,4 +95,22 @@ export function matchScreen(path: string[]): { load: Loader; params: Record<stri
     if (ok && (!best || score > best.score)) best = { load, params, score };
   }
   return best;
+}
+
+/**
+ * Data of one screen by its web path ("/purchases/abc?m=1"), to go along with the answer of an action.
+ * Undefined when the path is not a screen of the app or did not load: the app then asks for it.
+ */
+export async function loadScreen(to: string): Promise<{ path: string; data: unknown } | undefined> {
+  const path = to.replace(/^\//, "");
+  const [pathname, query = ""] = path.split("?");
+  const match = matchScreen(pathname.split("/"));
+  if (!match) return undefined;
+  try {
+    const outcome = await capture(() => match.load(match.params, Object.fromEntries(new URLSearchParams(query))));
+    return outcome.kind === "ok" ? { path, data: outcome.value } : undefined;
+  } catch (error) {
+    console.error("mobile api: screen after action failed", error instanceof Error ? error.message : error);
+    return undefined;
+  }
 }

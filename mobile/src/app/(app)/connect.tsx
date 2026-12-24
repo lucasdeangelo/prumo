@@ -7,7 +7,7 @@ import { Modal, Pressable, View } from "react-native";
 import { PluggyConnect } from "react-native-pluggy-connect";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { useAction } from "@/lib/query";
+import { useAction, useTaps } from "@/lib/query";
 import { Avatar, InstitutionMark, VisibilityBadge, type VisibilityKind } from "@/ui/finance";
 import { XIcon } from "@/ui/icons";
 import { Button, Card, Flex, FormMessage, Label, ListGroup, PageHeader, Press, Row, Toggle, Txt } from "@/ui/kit";
@@ -315,8 +315,9 @@ function NextCard({ href, title, body }: { href: string; title: string; body: st
   );
 }
 
-function ImportRow({ a, item, hasPartner, name }: { a: Account; item: string; hasPartner: boolean; name: string }) {
-  const { run, pending } = useAction("setImport");
+function ImportRow({ a: saved, item, hasPartner, name }: { a: Account; item: string; hasPartner: boolean; name: string }) {
+  const { tapped, tap } = useTaps("setImport");
+  const a = { ...saved, import_enabled: tapped("import") ? tapped("import") === "1" : saved.import_enabled };
   const returnTo = `/connect?step=6&item=${item}`;
   return (
     <View style={{ gap: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, padding: 16, opacity: a.import_enabled ? 1 : 0.6 }}>
@@ -331,7 +332,7 @@ function ImportRow({ a, item, hasPartner, name }: { a: Account; item: string; ha
             {!a.import_enabled ? " · não importar" : ""}
           </Txt>
         </Flex>
-        <Pressable accessibilityRole="switch" accessibilityState={{ checked: a.import_enabled }} accessibilityLabel={a.import_enabled ? `Não importar ${a.name}` : `Importar ${a.name}`} disabled={pending} onPress={() => run({ accountId: a.id, import: a.import_enabled ? "0" : "1", returnTo })}>
+        <Pressable accessibilityRole="switch" accessibilityState={{ checked: a.import_enabled }} accessibilityLabel={a.import_enabled ? `Não importar ${a.name}` : `Importar ${a.name}`} onPress={() => tap("import", a.import_enabled ? "0" : "1", { accountId: a.id, import: a.import_enabled ? "0" : "1", returnTo })}>
           <Toggle on={a.import_enabled} />
         </Pressable>
       </Row>

@@ -1,7 +1,7 @@
-import Link from "next/link";
 
 import { SegmentBar } from "@/components/app/couple";
 import { Money } from "@/components/app/money";
+import { WarmLink } from "@/components/app/pick-link";
 import { KIND_TINT, KindTag, PlanningCover } from "@/components/app/planning-art";
 import { Responsible, type Crew } from "@/components/app/planning-bits";
 import type { PlanningFull } from "@/lib/application/planning";
@@ -28,7 +28,7 @@ export function NextUp({ planning, today }: { planning: PlanningFull; today: str
     ["Pendente esta semana", pending === 0 ? "Nada" : `${pending} ${pending === 1 ? "item" : "itens"}`],
   ];
   return (
-    <Link href={`/plans/${planning.id}`} className="block rounded-2xl bg-primary p-5 text-primary-foreground no-underline hover:bg-primary-press hover:text-primary-foreground">
+    <WarmLink href={`/plans/${planning.id}`} className="block rounded-2xl bg-primary p-5 text-primary-foreground no-underline hover:bg-primary-press hover:text-primary-foreground">
       <p className="label-mono text-[#cfe0d8]">Próximo · {countdown(planning.starts_on, planning.ends_on, today)}</p>
       <p className="mt-1.5 text-2xl font-medium leading-tight tracking-[-0.02em]">{planning.name}, {rangeLong(planning.starts_on, planning.ends_on)}</p>
       <dl className="mt-4 grid grid-cols-3 divide-x divide-white/20">
@@ -39,7 +39,7 @@ export function NextUp({ planning, today }: { planning: PlanningFull; today: str
           </div>
         ))}
       </dl>
-    </Link>
+    </WarmLink>
   );
 }
 
@@ -70,7 +70,7 @@ export function PlanningCard({ planning, crew, goalName }: { planning: PlanningF
   );
 
   return (
-    <Link href={`/plans/${planning.id}`} className="block overflow-hidden rounded-2xl border border-border bg-card text-foreground no-underline hover:border-[#c9ccc6] hover:text-foreground">
+    <WarmLink href={`/plans/${planning.id}`} className="block overflow-hidden rounded-2xl border border-border bg-card text-foreground no-underline hover:border-[#c9ccc6] hover:text-foreground">
       {compact ? null : <PlanningCover kind={planning.kind} photoId={photo?.id} />}
       <div className="grid gap-3 p-4">
         <div className="flex items-center justify-between gap-3">
@@ -95,6 +95,6 @@ export function PlanningCard({ planning, crew, goalName }: { planning: PlanningF
           <span className="shrink-0">{total > 0 ? `${done} de ${total} itens` : "sem checklist"}</span>
         </div>
       </div>
-    </Link>
+    </WarmLink>
   );
 }

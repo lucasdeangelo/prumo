@@ -3,12 +3,13 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { chooseImportAccountAction, confirmImportAction, saveImportMappingAction, uploadStatementAction, type ImportState } from "@/app/(app)/settings/import/actions";
 import { Amount } from "@/components/app/bits";
 import { InstitutionMark } from "@/components/app/couple";
 import { PlusIcon } from "@/components/app/icons";
+import { SaveForm, useSave } from "@/components/app/save-form";
 import { FormMessage, Select, SubmitButton } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 
@@ -53,7 +54,7 @@ export function FormatTag({ children }: { children: React.ReactNode }) {
 // ---------- step 1: the file ----------
 
 export function UploadForm({ account }: { account?: string }) {
-  const [state, action] = useActionState<ImportState, FormData>(uploadStatementAction, undefined);
+  const [state, action] = useSave<ImportState>(uploadStatementAction);
   const [name, setName] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -72,7 +73,7 @@ export function UploadForm({ account }: { account?: string }) {
   }
 
   return (
-    <form ref={form} action={action} className="grid gap-3">
+    <SaveForm ref={form} state={state} action={action} className="grid gap-3">
       {account ? <input type="hidden" name="account" value={account} /> : null}
       <label
         onDragOver={(e) => {
@@ -103,7 +104,7 @@ export function UploadForm({ account }: { account?: string }) {
       <noscript>
         <SubmitButton pendingText="Lendo…">Enviar</SubmitButton>
       </noscript>
-    </form>
+    </SaveForm>
   );
 }
 
@@ -112,13 +113,13 @@ export function UploadForm({ account }: { account?: string }) {
 type AccountOption = { id: string; name: string; institution: string | null; last4: string | null; note: string | null };
 
 export function AccountChoiceForm({ id, accounts, suggested, newAccountName, known }: { id: string; accounts: AccountOption[]; suggested: string; newAccountName: string; known: boolean }) {
-  const [state, action] = useActionState<ImportState, FormData>(chooseImportAccountAction, undefined);
+  const [state, action] = useSave<ImportState>(chooseImportAccountAction);
   const [choice, setChoice] = useState(suggested);
   const [showAll, setShowAll] = useState(false);
   // The suggested account first; the rest behind "Outra conta".
   const visible = showAll ? accounts : accounts.filter((a) => a.id === suggested).slice(0, 1);
   return (
-    <form action={action} className="grid gap-4">
+    <SaveForm state={state} action={action} className="grid gap-4">
       <input type="hidden" name="id" value={id} />
       <fieldset className="grid gap-2">
         <legend className="mb-1 px-1 text-sm font-medium">Entra em qual conta do Prumo?</legend>
@@ -153,7 +154,7 @@ export function AccountChoiceForm({ id, accounts, suggested, newAccountName, kno
       <SubmitButton pendingText="Lendo…" className="w-full">
         {known ? "Ler lançamentos" : "Indicar as colunas"}
       </SubmitButton>
-    </form>
+    </SaveForm>
   );
 }
 
@@ -177,7 +178,7 @@ type ColumnsProps = {
 };
 
 export function ColumnsForm({ id, columns, mapping, preview }: ColumnsProps) {
-  const [state, action] = useActionState<ImportState, FormData>(saveImportMappingAction, undefined);
+  const [state, action] = useSave<ImportState>(saveImportMappingAction);
   const router = useRouter();
   const options = columns.map((c) => ({ value: String(c.index), label: c.header ? `${c.label} · ${c.header}` : c.label }));
   // Changing a column asks the server how many lines it reads now.
@@ -194,7 +195,7 @@ export function ColumnsForm({ id, columns, mapping, preview }: ColumnsProps) {
     router.replace(`?${next.toString()}`, { scroll: false });
   }
   return (
-    <form action={action} className="grid gap-3">
+    <SaveForm state={state} action={action} className="grid gap-3">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="header" value={mapping.header ? "true" : "false"} />
       <ColumnSelect label="Data" hint="dia/mês/ano" name="date" value={mapping.date} options={options} onChange={(v) => update("date", v)} />
@@ -224,7 +225,7 @@ export function ColumnsForm({ id, columns, mapping, preview }: ColumnsProps) {
       <SubmitButton pendingText="Salvando…" className="w-full">
         Continuar
       </SubmitButton>
-    </form>
+    </SaveForm>
   );
 }
 
@@ -301,7 +302,7 @@ export function ReviewForm({
   newCount: number;
   summary: React.ReactNode;
 }) {
-  const [state, action] = useActionState<ImportState, FormData>(confirmImportAction, undefined);
+  const [state, action] = useSave<ImportState>(confirmImportAction);
   const [filter, setFilter] = useState<"new" | "existing" | "review" | null>(null);
   const [showAllNew, setShowAllNew] = useState(false);
   const [choices, setChoices] = useState<Record<number, string>>({});
@@ -326,7 +327,7 @@ export function ReviewForm({
         <Counter n={groups.review.length} label="para revisar" warn active={filter === "review"} onClick={() => setFilter(filter === "review" ? null : "review")} />
       </div>
       {summary}
-      <form action={action} className="grid gap-4">
+      <SaveForm state={state} action={action} className="grid gap-4">
         <input type="hidden" name="id" value={id} />
         {Object.entries(choices).map(([index, value]) => (
           <input key={index} type="hidden" name={`tag_${index}`} value={value} />
@@ -393,7 +394,7 @@ export function ReviewForm({
           {newCount} {newCount === 1 ? "novo" : "novos"}
           {groups.review.length ? ` + ${groups.review.length - skipped} para revisar${reviewed ? ` (${reviewed} revisados)` : ""}` : ""}. Dá para desfazer a importação depois.
         </p>
-      </form>
+      </SaveForm>
     </>
   );
 }
