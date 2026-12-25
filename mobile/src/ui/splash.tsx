@@ -1,5 +1,5 @@
 // Loading screen from the design system ("09 Splash — carregamento (RN)"): the path draws itself, the
-// arrow head appears, a short bar slides under it. It covers the app while the session is read and
+// arrow head appears; only the symbol moves. It covers the app while the session is read and
 // fades out once it is ready. The native splash (same green, same symbol) is hidden as soon as this
 // screen is on screen, so the hand-off is seamless.
 import * as SplashScreen from "expo-splash-screen";
@@ -19,7 +19,6 @@ const CYCLE = 2400;
 const SYMBOL = 112;
 /** A bit longer than the path itself (~72 units), so dash and gap each cover it whole. */
 const DASH = 80;
-const BAR = 96;
 /** Long enough for the path to finish drawing once; a fast start never just flashes. */
 const MIN_VISIBLE = 1300;
 
@@ -28,7 +27,6 @@ export function LoadingScreen({ ready, onDone }: { ready: boolean; onDone: () =>
   const [reduceMotion, setReduceMotion] = useState(false);
   const shownAt = useRef(0);
   const [loop] = useState(() => new Animated.Value(0));
-  const [bar] = useState(() => new Animated.Value(0));
   const [fade] = useState(() => new Animated.Value(1));
   const [leaving, setLeaving] = useState(false);
 
@@ -40,14 +38,9 @@ export function LoadingScreen({ ready, onDone }: { ready: boolean; onDone: () =>
   useEffect(() => {
     if (reduceMotion) return;
     const draw = Animated.loop(Animated.timing(loop, { toValue: 1, duration: CYCLE, easing: Easing.linear, useNativeDriver: false }));
-    const slide = Animated.loop(Animated.timing(bar, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }));
     draw.start();
-    slide.start();
-    return () => {
-      draw.stop();
-      slide.stop();
-    };
-  }, [reduceMotion, loop, bar]);
+    return () => draw.stop();
+  }, [reduceMotion, loop]);
 
   useEffect(() => {
     if (!ready) return;
@@ -65,8 +58,6 @@ export function LoadingScreen({ ready, onDone }: { ready: boolean; onDone: () =>
   // Arrow head: hidden until 45%, in by 60%.
   const headOpacity = loop.interpolate({ inputRange: [0, 0.45, 0.6, 1], outputRange: [0, 0, 1, 1] });
   const headShift = loop.interpolate({ inputRange: [0, 0.45, 0.6, 1], outputRange: [6, 6, 0, 0] });
-  const barWidth = BAR * 0.4;
-  const barX = bar.interpolate({ inputRange: [0, 1], outputRange: [-barWidth, barWidth * 2.5] });
 
   return (
     <Animated.View
@@ -101,9 +92,6 @@ export function LoadingScreen({ ready, onDone }: { ready: boolean; onDone: () =>
       </View>
 
       <View style={[styles.footer, { bottom: 72 + insets.bottom }]}>
-        <View accessibilityRole="progressbar" accessibilityLabel="Carregando" style={styles.track}>
-          <Animated.View style={[styles.bar, { width: barWidth, transform: [{ translateX: reduceMotion ? 0 : barX }] }]} />
-        </View>
         <Txt size={13} color="#CFE0D8">Tome prumo hoje.</Txt>
       </View>
     </Animated.View>
@@ -113,7 +101,5 @@ export function LoadingScreen({ ready, onDone }: { ready: boolean; onDone: () =>
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", zIndex: 10 },
   center: { alignItems: "center", gap: 20 },
-  footer: { position: "absolute", left: 0, right: 0, alignItems: "center", gap: 16 },
-  track: { width: BAR, height: 3, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.18)", overflow: "hidden" },
-  bar: { height: 3, borderRadius: 999, backgroundColor: "#FFFFFF" },
+  footer: { position: "absolute", left: 0, right: 0, alignItems: "center" },
 });

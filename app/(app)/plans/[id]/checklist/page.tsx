@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { openPlanning } from "@/app/(app)/plans/load";
 import { PageHeader } from "@/components/app/bits";
+import { ArrangeChecklist } from "@/components/app/checklist-arrange";
 import { emptyBox, GroupedItems } from "@/components/app/planning-bits";
 import { GroupChips } from "@/components/app/planning-detail";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,7 +20,7 @@ export default async function PlanningChecklistPage({ params, searchParams }: { 
     <div className="grid gap-5">
       <PageHeader title="Checklist" subtitle={`${planning.name} · ${done} de ${planning.items.length} prontos`} back={base} />
       <GroupChips planning={planning} active={group} base={`${base}/checklist`} />
-      {items.length > 0 ? <GroupedItems planning={planning} items={items} crew={crew} /> : <p className={emptyBox}>Nada no checklist ainda.</p>}
+      {items.length > 0 ? <ArrangeChecklist planningId={planning.id}><GroupedItems planning={planning} items={items} crew={crew} /></ArrangeChecklist> : <p className={emptyBox}>Nada no checklist ainda.</p>}
       <Link href={`${base}/items/new${group ? `?grupo=${encodeURIComponent(group)}` : ""}`} className={buttonVariants({ className: "no-underline hover:text-primary-foreground" })}>Adicionar item</Link>
     </div>
   );

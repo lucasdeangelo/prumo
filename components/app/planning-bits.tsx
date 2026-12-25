@@ -2,6 +2,7 @@
 import Link from "next/link";
 
 import { chooseQuoteAction, toggleItemAction, toggleStopAction } from "@/app/(app)/plans/actions";
+import { ArrangeList } from "@/components/app/checklist-arrange";
 import { Avatar, CoupleAvatars, type Person } from "@/components/app/couple";
 import { PinIcon } from "@/components/app/icons";
 import { Money } from "@/components/app/money";
@@ -60,7 +61,7 @@ export function CheckButton({ of, id, done, label }: { of: "item" | "stop"; id: 
       name="done"
       on={done}
       labels={[`Marcar como feito: ${label}`, `Desmarcar: ${label}`]}
-      className="-my-2.5 -ml-2.5 shrink-0"
+      className="-my-2.5 -ml-2.5 shrink-0 group-data-[arranging]/arrange:hidden"
     />
   );
 }
@@ -115,14 +116,15 @@ function itemMeta(item: PlanningItem, counts: { links: number; attachments: numb
   ].filter((v): v is string => Boolean(v));
 }
 
-export function ItemRow({ planning, item, crew }: { planning: PlanningFull; item: PlanningItem; crew: Crew }) {
+/** What a checklist row shows. The row itself, which can be dragged, comes from ArrangeList. */
+function ItemContent({ planning, item, crew }: { planning: PlanningFull; item: PlanningItem; crew: Crew }) {
   const files = planning.files.filter((f) => f.item_id === item.id);
   const photos = files.filter((f) => f.kind === "photo");
   const meta = itemMeta(item, { links: planning.links.filter((l) => l.item_id === item.id).length, attachments: files.length - photos.length });
   const cost = itemCost(item);
   const done = Boolean(item.done_at);
   return (
-    <li className="group/row px-4 py-3">
+    <>
       <div className="flex items-center gap-2">
         <CheckButton of="item" id={item.id} done={done} label={item.title} />
         <Link href={`/plans/${planning.id}/items/${item.id}`} className="flex min-h-9 min-w-0 flex-1 items-center gap-2.5 text-foreground no-underline hover:text-foreground">
@@ -130,9 +132,9 @@ export function ItemRow({ planning, item, crew }: { planning: PlanningFull; item
             <span className={cn("block text-[15px] font-medium leading-snug", DONE_TITLE)}>{item.title}</span>
             {meta.length > 0 ? <span className="line-clamp-2 text-[13px] text-muted-foreground">{meta.join(" · ")}</span> : null}
           </span>
-          <Cost cents={cost.cents} estimated={cost.estimated} className="text-[14px]" />
+          <Cost cents={cost.cents} estimated={cost.estimated} className="text-[14px] group-data-[arranging]/arrange:hidden" />
         </Link>
-        <Responsible crew={crew} id={item.responsible_id} />
+        <span className="contents group-data-[arranging]/arrange:hidden"><Responsible crew={crew} id={item.responsible_id} /></span>
       </div>
       {photos.length > 0 ? (
         <div className="mt-2 flex gap-1.5 pl-9">
@@ -148,7 +150,20 @@ export function ItemRow({ planning, item, crew }: { planning: PlanningFull; item
           ))}
         </TapForm>
       ) : null}
-    </li>
+    </>
+  );
+}
+
+/**
+ * Rows of the checklist, inside an ArrangeChecklist: holding one lets it be dragged or deleted.
+ * `doneLast`: the screen shows what is done at the end, so an item only moves among its equals.
+ */
+export function ChecklistRows({ planning, items, crew, doneLast, className }: { planning: PlanningFull; items: PlanningItem[]; crew: Crew; doneLast?: boolean; className?: string }) {
+  return (
+    <ArrangeList
+      className={className}
+      rows={items.map((item) => ({ id: item.id, title: item.title, zone: doneLast && item.done_at ? "done" : "", node: <ItemContent planning={planning} item={item} crew={crew} /> }))}
+    />
   );
 }
 
@@ -159,7 +174,7 @@ export function groupItems<T extends { category: string }>(items: T[]): Array<{ 
   return [...groups].map(([category, list]) => ({ category, items: list }));
 }
 
-export function GroupedItems({ planning, items, crew }: { planning: PlanningFull; items: PlanningItem[]; crew: Crew }) {
+export function GroupedItems({ planning, items, crew, doneLast }: { planning: PlanningFull; items: PlanningItem[]; crew: Crew; doneLast?: boolean }) {
   return (
     <div className={listBox}>
       {groupItems(items).map((g) => {
@@ -169,9 +184,7 @@ export function GroupedItems({ planning, items, crew }: { planning: PlanningFull
             <h3 className="bg-[#fafaf8] px-4 pb-1.5 pt-2.5 text-[12px] font-semibold text-muted-foreground">
               {g.category} · {all.filter((i) => i.done_at).length} de {all.length}
             </h3>
-            <ul className="divide-y divide-border">
-              {g.items.map((item) => <ItemRow key={item.id} planning={planning} item={item} crew={crew} />)}
-            </ul>
+            <ChecklistRows planning={planning} items={g.items} crew={crew} doneLast={doneLast} className="divide-y divide-border" />
           </section>
         );
       })}

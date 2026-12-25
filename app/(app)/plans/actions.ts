@@ -21,6 +21,7 @@ import {
   deleteQuote,
   deleteStop,
   linkPayment,
+  reorderItems,
   saveDay,
   saveItem,
   saveStop,
@@ -36,7 +37,7 @@ import {
 import { purchaseCtx, type Ctx } from "@/lib/application/purchases";
 import { DomainError } from "@/lib/application/transactions";
 import { requireUser } from "@/lib/auth/session";
-import { changed } from "@/lib/changed";
+import { changed, changedTo } from "@/lib/changed";
 import { isIsoDate } from "@/lib/domain/dates";
 import { parseBRL } from "@/lib/domain/money";
 import { PLANNING_KINDS, TEMPLATES } from "@/lib/domain/planning";
@@ -255,7 +256,13 @@ export async function toggleItemAction(formData: FormData) {
 
 export async function deleteItemAction(formData: FormData) {
   await tap(formData, (ctx) => deleteItem(ctx, idOf(formData)));
-  redirect(`/plans/${idOf(formData, "planning")}/checklist`);
+  changedTo(formData, `/plans/${idOf(formData, "planning")}/checklist`);
+}
+
+/** `id`, repeated: the items in their new order. */
+export async function reorderItemsAction(formData: FormData) {
+  const ids = formData.getAll("id").map(String).slice(0, 500);
+  await tap(formData, (ctx) => reorderItems(ctx, idOf(formData, "planning"), ids));
 }
 
 // ---------- Instalments and debits ----------

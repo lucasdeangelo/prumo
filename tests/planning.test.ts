@@ -102,3 +102,25 @@ describe("maps and files", () => {
     expect(p.sniffFile(new TextEncoder().encode("<svg onload=alert(1)>"))).toBeNull();
   });
 });
+
+describe("order of the checklist", () => {
+  const all = ["a", "b", "c", "d"].map((id, position) => ({ id, position }));
+  const after = (rows: typeof all, order: string[]) => {
+    const change = new Map(p.movedPositions(rows, order).map((m) => [m.id, m.position]));
+    return rows.map((r) => ({ ...r, position: change.get(r.id) ?? r.position })).sort((x, y) => x.position - y.position);
+  };
+  it("changes only the items between the old and the new place", () => {
+    expect(p.movedPositions(all, ["b", "a", "c", "d"])).toEqual([{ id: "b", position: 0 }, { id: "a", position: 1 }]);
+  });
+  it("keeps the items that were not named where they are", () => {
+    expect(after(all, ["d", "b"]).map((i) => i.id)).toEqual(["a", "d", "c", "b"]);
+  });
+  it("gives the same result when the save is repeated", () => {
+    const order = ["d", "a", "b", "c"];
+    expect(p.movedPositions(after(all, order), order)).toEqual([]);
+  });
+  it("ignores unknown and repeated ids, and undoes equal positions", () => {
+    const tied = [{ id: "a", position: 0 }, { id: "b", position: 0 }, { id: "c", position: 5 }];
+    expect(after(tied, ["b", "x", "b", "a"])).toEqual([{ id: "b", position: 0 }, { id: "a", position: 1 }, { id: "c", position: 5 }]);
+  });
+});

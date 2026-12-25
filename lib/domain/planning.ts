@@ -395,6 +395,23 @@ export function byTime<T extends { at_time: string | null; position: number }>(s
   return [...stops].sort((a, b) => (a.at_time ?? "99").localeCompare(b.at_time ?? "99") || a.position - b.position);
 }
 
+/**
+ * What changes in `position` when the items named in `order` are put in that order. They share the
+ * places they already had, so the others stay where they are. `all` comes in its current order.
+ */
+export function movedPositions(all: Array<{ id: string; position: number }>, order: string[]): Array<{ id: string; position: number }> {
+  const current = new Map(all.map((i) => [i.id, i.position]));
+  const named = new Set(order.filter((id) => current.has(id)));
+  const queue = [...named];
+  let last = -1;
+  return all.flatMap((slot) => {
+    const id = named.has(slot.id) ? queue.shift()! : slot.id;
+    // Two items can hold the same position; from here on they do not.
+    last = Math.max(slot.position, last + 1);
+    return current.get(id) === last ? [] : [{ id, position: last }];
+  });
+}
+
 export function mapSearchUrl(address: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 }

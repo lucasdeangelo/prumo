@@ -3,7 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { addDays, daysBetween, todayIn } from "@/lib/domain/dates";
-import { byTime, FILE_EXTENSION, FILE_LIMIT_BYTES, MAX_DAYS, savingPlan, sniffFile, splitInstalments, templateItems, type PlanningKind } from "@/lib/domain/planning";
+import { byTime, FILE_EXTENSION, FILE_LIMIT_BYTES, MAX_DAYS, movedPositions, savingPlan, sniffFile, splitInstalments, templateItems, type PlanningKind } from "@/lib/domain/planning";
 import { cleanProductUrl, rankDebits, storeName } from "@/lib/domain/purchases";
 import { fetchProductPreview } from "@/lib/integrations/product-page";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -366,6 +366,16 @@ export async function toggleItem(ctx: Ctx, itemId: string, done: boolean) {
   await ownChild(ctx, "planning_items", itemId);
   const { error } = await createAdminClient().from("planning_items").update(doneFields(ctx, done)).eq("id", itemId);
   fail(error, "Falha ao atualizar item");
+}
+
+/** Puts these items in this order, within the places they already hold among the others. */
+export async function reorderItems(ctx: Ctx, planningId: string, ids: string[]) {
+  await ownPlanning(ctx, planningId);
+  const admin = createAdminClient();
+  const { data, error } = await admin.from("planning_items").select("id, position").eq("planning_id", planningId).order("position").order("created_at");
+  fail(error, "Falha ao carregar checklist");
+  const results = await Promise.all(movedPositions(data ?? [], ids).map(({ id, position }) => admin.from("planning_items").update({ position }).eq("id", id).eq("planning_id", planningId)));
+  for (const result of results) fail(result.error, "Falha ao mudar a ordem");
 }
 
 export async function deleteItem(ctx: Ctx, itemId: string) {

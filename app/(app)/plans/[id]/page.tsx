@@ -4,8 +4,9 @@ import Link from "next/link";
 import { openPlanning } from "@/app/(app)/plans/load";
 import { SectionHeader } from "@/components/app/bits";
 import { CalendarIcon, CameraIcon, PeopleIcon, PinIcon } from "@/components/app/icons";
+import { ArrangeChecklist } from "@/components/app/checklist-arrange";
 import { PlanningCover } from "@/components/app/planning-art";
-import { emptyBox, GroupedItems, ItemRow, listBox } from "@/components/app/planning-bits";
+import { ChecklistRows, emptyBox, GroupedItems, listBox } from "@/components/app/planning-bits";
 import { coverPhoto } from "@/components/app/planning-cards";
 import { DayAgenda, DaysSection, GoalStrip, GroupChips, GuestCounters, PlanningHeader, Strip } from "@/components/app/planning-detail";
 import { BudgetCard, WhoPaid } from "@/components/app/planning-money";
@@ -85,10 +86,10 @@ export default async function PlanningPage({ params, searchParams }: { params: P
         {trip ? <GroupChips planning={planning} active={group} base={base} /> : null}
         {items.length === 0 ? (
           <p className={emptyBox}>Nada no checklist ainda. Cada item pode ter prazo, valor, parcelas, links, fotos e quem cuida.</p>
-        ) : trip ? (
-          <ul className={listBox}>{shown.map((item) => <ItemRow key={item.id} planning={planning} item={item} crew={crew} />)}</ul>
         ) : (
-          <GroupedItems planning={planning} items={shown} crew={crew} />
+          <ArrangeChecklist planningId={planning.id}>
+            {trip ? <ChecklistRows planning={planning} items={shown} crew={crew} doneLast className={listBox} /> : <GroupedItems planning={planning} items={shown} crew={crew} doneLast />}
+          </ArrangeChecklist>
         )}
         {planning.items.length > shown.length ? (
           <Link href={`${base}/checklist`} className="flex min-h-11 items-center justify-center text-[15px] font-medium text-primary no-underline">Ver os {planning.items.length} itens</Link>
