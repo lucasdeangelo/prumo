@@ -21,6 +21,7 @@ import {
   deleteQuote,
   deleteStop,
   linkPayment,
+  reorderGuests,
   reorderItems,
   saveDay,
   saveItem,
@@ -259,10 +260,11 @@ export async function deleteItemAction(formData: FormData) {
   changedTo(formData, `/plans/${idOf(formData, "planning")}/checklist`);
 }
 
-/** `id`, repeated: the items in their new order. */
+/** `id`, repeated: the rows in their new order. */
+const orderOf = (formData: FormData) => formData.getAll("id").map(String).slice(0, 500);
+
 export async function reorderItemsAction(formData: FormData) {
-  const ids = formData.getAll("id").map(String).slice(0, 500);
-  await tap(formData, (ctx) => reorderItems(ctx, idOf(formData, "planning"), ids));
+  await tap(formData, (ctx) => reorderItems(ctx, idOf(formData, "planning"), orderOf(formData)));
 }
 
 // ---------- Instalments and debits ----------
@@ -371,6 +373,10 @@ export async function guestStatusAction(formData: FormData) {
   const status = z.enum(["pending", "yes", "no"]).safeParse(formData.get("status"));
   if (!status.success) return;
   await tap(formData, (ctx) => setGuestStatus(ctx, idOf(formData), status.data));
+}
+
+export async function reorderGuestsAction(formData: FormData) {
+  await tap(formData, (ctx) => reorderGuests(ctx, idOf(formData, "planning"), orderOf(formData)));
 }
 
 export async function deleteGuestAction(formData: FormData) {

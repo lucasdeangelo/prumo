@@ -89,7 +89,7 @@ export type PlanningItem = {
 };
 export type PlanningLink = { id: string; item_id: string | null; stop_id: string | null; url: string; title: string; note: string | null; created_at: string };
 export type PlanningFile = { id: string; item_id: string | null; stop_id: string | null; kind: "photo" | "attachment"; name: string; mime: string; size_bytes: number; created_at: string };
-export type PlanningGuest = { id: string; name: string; people: number; status: "pending" | "yes" | "no" };
+export type PlanningGuest = { id: string; name: string; people: number; status: "pending" | "yes" | "no"; position: number; created_at: string };
 export type PlanningFull = Planning & {
   days: PlanningDay[];
   stops: PlanningStop[];
@@ -104,7 +104,7 @@ const STOP = "id, day, at_time, title, category, duration_min, address, cost_cen
 const PAYMENT = "id, item_id, label, amount_cents, due_on, paid_on, paid_by, transaction_id, merchant, account_label, created_at";
 const ITEM = "id, category, title, due_on, amount_cents, estimated, unit_label, unit_cents, unit_count, address, address_note, note, responsible_id, done_at, done_by, position, created_at";
 // One round trip: the planning with everything it holds.
-const FULL = `${PLANNING}, days:planning_days(day, title, note), stops:planning_stops(${STOP}), items:planning_items(${ITEM}, payments:planning_payments(${PAYMENT}), quotes:planning_quotes(id, item_id, supplier, amount_cents, chosen, created_at)), links:planning_links(id, item_id, stop_id, url, title, note, created_at), files:planning_files(id, item_id, stop_id, kind, name, mime, size_bytes, created_at), guests:planning_guests(id, name, people, status)`;
+const FULL = `${PLANNING}, days:planning_days(day, title, note), stops:planning_stops(${STOP}), items:planning_items(${ITEM}, payments:planning_payments(${PAYMENT}), quotes:planning_quotes(id, item_id, supplier, amount_cents, chosen, created_at)), links:planning_links(id, item_id, stop_id, url, title, note, created_at), files:planning_files(id, item_id, stop_id, kind, name, mime, size_bytes, created_at), guests:planning_guests(id, name, people, status, position, created_at)`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function inSpace(row: Pick<Planning, "owner_id" | "household_id" | "space">, ctx: Ctx): boolean {
@@ -118,8 +118,9 @@ function fail(error: { message: string } | null, what: string) {
 /** Embedded rows come in no particular order. */
 function sorted(row: PlanningFull): PlanningFull {
   const byCreation = (a: { created_at: string }, b: { created_at: string }) => a.created_at.localeCompare(b.created_at);
+  const byPosition = <T extends { position: number; created_at: string }>(a: T, b: T) => a.position - b.position || byCreation(a, b);
   const when = (p: PlanningPayment) => p.due_on ?? p.paid_on ?? "9999";
-  row.items.sort((a, b) => a.position - b.position || byCreation(a, b));
+  row.items.sort(byPosition);
   for (const item of row.items) {
     item.payments.sort((a, b) => when(a).localeCompare(when(b)) || byCreation(a, b));
     item.quotes.sort(byCreation);
@@ -127,7 +128,7 @@ function sorted(row: PlanningFull): PlanningFull {
   row.stops = byTime(row.stops);
   row.links.sort(byCreation);
   row.files.sort(byCreation);
-  row.guests.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  row.guests.sort(byPosition);
   return row;
 }
 
@@ -302,7 +303,7 @@ export async function saveStop(ctx: Ctx, planningId: string, stopId: string | nu
   return data!.id as string;
 }
 
-async function nextPosition(table: "planning_stops" | "planning_items", planningId: string): Promise<number> {
+async function nextPosition(table: "planning_stops" | "planning_items" | "planning_guests", planningId: string): Promise<number> {
   const { data } = await createAdminClient().from(table).select("position").eq("planning_id", planningId).order("position", { ascending: false }).limit(1).maybeSingle();
   return data ? Number(data.position) + 1 : 0;
 }
@@ -368,15 +369,17 @@ export async function toggleItem(ctx: Ctx, itemId: string, done: boolean) {
   fail(error, "Falha ao atualizar item");
 }
 
-/** Puts these items in this order, within the places they already hold among the others. */
-export async function reorderItems(ctx: Ctx, planningId: string, ids: string[]) {
+/** Puts these rows in this order, within the places they already hold among the others. */
+async function reorder(ctx: Ctx, table: "planning_items" | "planning_guests", planningId: string, ids: string[]) {
   await ownPlanning(ctx, planningId);
   const admin = createAdminClient();
-  const { data, error } = await admin.from("planning_items").select("id, position").eq("planning_id", planningId).order("position").order("created_at");
-  fail(error, "Falha ao carregar checklist");
-  const results = await Promise.all(movedPositions(data ?? [], ids).map(({ id, position }) => admin.from("planning_items").update({ position }).eq("id", id).eq("planning_id", planningId)));
+  const { data, error } = await admin.from(table).select("id, position").eq("planning_id", planningId).order("position").order("created_at");
+  fail(error, "Falha ao carregar a ordem");
+  const results = await Promise.all(movedPositions(data ?? [], ids).map(({ id, position }) => admin.from(table).update({ position }).eq("id", id).eq("planning_id", planningId)));
   for (const result of results) fail(result.error, "Falha ao mudar a ordem");
 }
+
+export const reorderItems = (ctx: Ctx, planningId: string, ids: string[]) => reorder(ctx, "planning_items", planningId, ids);
 
 export async function deleteItem(ctx: Ctx, itemId: string) {
   await ownChild(ctx, "planning_items", itemId);
@@ -596,7 +599,7 @@ export async function readFile(ctx: Ctx, fileId: string): Promise<{ name: string
 
 export async function addGuest(ctx: Ctx, planningId: string, name: string, count: number) {
   const planning = await ownPlanning(ctx, planningId);
-  const { error } = await createAdminClient().from("planning_guests").insert({ planning_id: planning.id, name, people: count });
+  const { error } = await createAdminClient().from("planning_guests").insert({ planning_id: planning.id, name, people: count, position: await nextPosition("planning_guests", planning.id) });
   fail(error, "Falha ao salvar convidado");
 }
 
@@ -605,6 +608,8 @@ export async function setGuestStatus(ctx: Ctx, guestId: string, status: Planning
   const { error } = await createAdminClient().from("planning_guests").update({ status }).eq("id", guestId);
   fail(error, "Falha ao atualizar convidado");
 }
+
+export const reorderGuests = (ctx: Ctx, planningId: string, ids: string[]) => reorder(ctx, "planning_guests", planningId, ids);
 
 export async function deleteGuest(ctx: Ctx, guestId: string) {
   await ownChild(ctx, "planning_guests", guestId);

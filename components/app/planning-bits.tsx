@@ -2,7 +2,7 @@
 import Link from "next/link";
 
 import { chooseQuoteAction, toggleItemAction, toggleStopAction } from "@/app/(app)/plans/actions";
-import { ArrangeList } from "@/components/app/checklist-arrange";
+import { ArrangeList } from "@/components/app/arrange";
 import { Avatar, CoupleAvatars, type Person } from "@/components/app/couple";
 import { PinIcon } from "@/components/app/icons";
 import { Money } from "@/components/app/money";
@@ -155,7 +155,7 @@ function ItemContent({ planning, item, crew }: { planning: PlanningFull; item: P
 }
 
 /**
- * Rows of the checklist, inside an ArrangeChecklist: holding one lets it be dragged or deleted.
+ * Rows of the checklist, inside an ArrangeArea: holding one lets it be dragged or deleted.
  * `doneLast`: the screen shows what is done at the end, so an item only moves among its equals.
  */
 export function ChecklistRows({ planning, items, crew, doneLast, className }: { planning: PlanningFull; items: PlanningItem[]; crew: Crew; doneLast?: boolean; className?: string }) {

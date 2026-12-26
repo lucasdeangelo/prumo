@@ -1,12 +1,12 @@
 "use client";
 
-// Arranging a checklist: hold an item and it comes loose to be dragged, while every row gets its
-// handle and its delete button, as on iOS. The rows themselves are drawn by the server.
+// Arranging a list (checklist, guests): hold a row and it comes loose to be dragged, while every row
+// gets its handle and its delete button, as on iOS. The rows themselves are drawn by the server.
 import { Minus } from "lucide-react";
 import * as React from "react";
 import { flushSync } from "react-dom";
 
-import { deleteItemAction, reorderItemsAction } from "@/app/(app)/plans/actions";
+import { deleteGuestAction, deleteItemAction, reorderGuestsAction, reorderItemsAction } from "@/app/(app)/plans/actions";
 import { useSaves, type TapAction } from "@/components/app/tap";
 import { IN_PLACE, saves } from "@/lib/domain/saves";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,22 @@ const SETTLE = 180;
 /** Near these edges of the window (the bottom one holds the bars) the page follows the drag. */
 const EDGE = { top: 90, bottom: 180, step: 9 };
 
+const LISTS = {
+  items: {
+    label: "Organizar checklist",
+    remove: deleteItemAction,
+    reorder: reorderItemsAction,
+    question: (title: string) => `Apagar “${title}” com as parcelas, os links e os arquivos?`,
+  },
+  guests: {
+    label: "Organizar convidados",
+    remove: deleteGuestAction,
+    reorder: reorderGuestsAction,
+    question: (title: string) => `Apagar “${title}” da lista de convidados?`,
+  },
+};
+type ListKind = keyof typeof LISTS;
+
 export type ArrangeRow = {
   id: string;
   title: string;
@@ -28,6 +44,7 @@ export type ArrangeRow = {
 
 type Asking = { id: string; title: string } | null;
 type Arrange = {
+  of: ListKind;
   planningId: string;
   on: boolean;
   start: () => void;
@@ -47,8 +64,8 @@ function queue(action: TapAction, fields: Array<[string, string]>): number {
   return saves.add(() => action(form));
 }
 
-/** Around every list of the checklist on the screen: they are arranged together. */
-export function ArrangeChecklist({ planningId, children }: { planningId: string; children: React.ReactNode }) {
+/** Around the lists of the same kind on the screen (the groups of the checklist): they are arranged together. */
+export function ArrangeArea({ of, planningId, children }: { of: ListKind; planningId: string; children: React.ReactNode }) {
   const { confirmed } = useSaves();
   const [on, setOn] = React.useState(false);
   const [asking, ask] = React.useState<Asking>(null);
@@ -71,13 +88,14 @@ export function ArrangeChecklist({ planningId, children }: { planningId: string;
   }, [on]);
 
   const value: Arrange = {
+    of,
     planningId,
     on,
     start: () => turn(true),
     asking,
     ask,
     remove: (id) => {
-      const ticket = queue(deleteItemAction, [["id", id], ["planning", planningId]]);
+      const ticket = queue(LISTS[of].remove, [["id", id], ["planning", planningId]]);
       setRemoved((all) => ({ ...all, [id]: ticket }));
       ask(null);
     },
@@ -89,12 +107,12 @@ export function ArrangeChecklist({ planningId, children }: { planningId: string;
     <ArrangeContext.Provider value={value}>
       <div data-arranging={on ? "" : undefined} className="group/arrange">
         {/* Holding is a gesture of the finger or the mouse; this is the way in from the keyboard. */}
-        {on ? null : <button type="button" onClick={value.start} className="sr-only focus:not-sr-only focus:mb-2 focus:min-h-11 focus:text-sm focus:font-medium focus:text-primary">Organizar checklist</button>}
+        {on ? null : <button type="button" onClick={value.start} className="sr-only focus:not-sr-only focus:mb-2 focus:min-h-11 focus:text-sm focus:font-medium focus:text-primary">{LISTS[of].label}</button>}
         {children}
       </div>
       {on ? (
         <div className="fixed inset-x-5 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex min-h-14 max-w-[40rem] items-center justify-between gap-3 rounded-[28px] bg-foreground py-1.5 pl-5 pr-1.5 text-background shadow-[0_8px_24px_rgba(18,21,18,0.18)]">
-          <p role="status" className="min-w-0 text-[13px] leading-snug">{asking ? `Apagar “${asking.title}” com as parcelas, os links e os arquivos?` : "Arraste para mudar a ordem"}</p>
+          <p role="status" className="min-w-0 text-[13px] leading-snug">{asking ? LISTS[of].question(asking.title) : "Arraste para mudar a ordem"}</p>
           <button type="button" onClick={() => turn(false)} className="min-h-11 shrink-0 rounded-full bg-background px-5 text-sm font-semibold text-foreground">Concluir</button>
         </div>
       ) : null}
@@ -165,7 +183,7 @@ export function ArrangeList({ rows, className }: { rows: ArrangeRow[]; className
     // Only the zone goes: the others keep their places.
     const zone = new Set(ids.filter((_, i) => zones[i] === zones[from]));
     const named = next.filter((id) => zone.has(id)).map((id): [string, string] => ["id", id]);
-    setOrder({ ids: next, ticket: queue(reorderItemsAction, [["planning", arrange.planningId], ...named]) });
+    setOrder({ ids: next, ticket: queue(LISTS[arrange.of].reorder, [["planning", arrange.planningId], ...named]) });
   }
 
   function measure(id: string) {
@@ -180,9 +198,12 @@ export function ArrangeList({ rows, className }: { rows: ArrangeRow[]; className
   function loosen() {
     const g = gesture.current;
     if (!g) return;
-    const grab = g.y - g.row.getBoundingClientRect().top;
-    // The rows change when arranging starts, so they are measured only after that.
+    const top = g.row.getBoundingClientRect().top;
+    const grab = g.y - top;
+    // The rows change when arranging starts, so they are measured only after that. If the ones above
+    // got taller or shorter, the page follows, or the row would leave the finger.
     flushSync(arrange.start);
+    window.scrollBy(0, g.row.getBoundingClientRect().top - top);
     const { elements, where } = measure(g.id);
     if (where.from < 0) return drop();
     try {

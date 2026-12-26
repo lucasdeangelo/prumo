@@ -55,14 +55,14 @@ Migration `202612230001_plannings.sql`: nine tables (`plannings` and its days, s
 1. `npx supabase db push`, to apply the migration (it also creates the bucket).
 2. Rebuild `app`.
 
-## Arranging the checklist (2026-12-25)
+## Arranging the checklist and the guests (2026-12-25)
 
-Holding an item for 0.4 s, on the planning or on the whole checklist, lifts it to be dragged. Every row then shows a handle and a delete button, until "Concluir" (or Esc). Code in `components/app/checklist-arrange.tsx`.
+Holding an item for 0.4 s, on the planning, on the whole checklist or on the guest list, lifts it to be dragged. Every row then shows a handle and a delete button, until "Concluir" (or Esc). Code in `components/app/arrange.tsx`.
 
 - An item moves inside its group. On the planning's own screen, which shows what is done at the end, it moves among the open ones or among the done ones.
 - Deleting takes two taps, because the instalments, links and files of the item go with it.
-- Order and deletions go through the queue of saves: they show at once and are retried. The order is kept in `position`; no migration.
-- From the keyboard: "Organizar checklist" (appears on focus), then the arrow keys on a handle.
+- Order and deletions go through the queue of saves: they show at once and are retried. The order is kept in `position`. Guests got theirs in `202612260001_guest_order.sql`, starting from the alphabetical order they had; new ones go to the end. **Apply it before the new app.**
+- From the keyboard: "Organizar checklist" or "Organizar convidados" (appears on focus), then the arrow keys on a handle.
 
 ## WhatsApp (2026-12-24)
 

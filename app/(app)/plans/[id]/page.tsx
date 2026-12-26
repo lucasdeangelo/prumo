@@ -4,7 +4,7 @@ import Link from "next/link";
 import { openPlanning } from "@/app/(app)/plans/load";
 import { SectionHeader } from "@/components/app/bits";
 import { CalendarIcon, CameraIcon, PeopleIcon, PinIcon } from "@/components/app/icons";
-import { ArrangeChecklist } from "@/components/app/checklist-arrange";
+import { ArrangeArea } from "@/components/app/arrange";
 import { PlanningCover } from "@/components/app/planning-art";
 import { ChecklistRows, emptyBox, GroupedItems, listBox } from "@/components/app/planning-bits";
 import { coverPhoto } from "@/components/app/planning-cards";
@@ -87,9 +87,9 @@ export default async function PlanningPage({ params, searchParams }: { params: P
         {items.length === 0 ? (
           <p className={emptyBox}>Nada no checklist ainda. Cada item pode ter prazo, valor, parcelas, links, fotos e quem cuida.</p>
         ) : (
-          <ArrangeChecklist planningId={planning.id}>
+          <ArrangeArea of="items" planningId={planning.id}>
             {trip ? <ChecklistRows planning={planning} items={shown} crew={crew} doneLast className={listBox} /> : <GroupedItems planning={planning} items={shown} crew={crew} doneLast />}
-          </ArrangeChecklist>
+          </ArrangeArea>
         )}
         {planning.items.length > shown.length ? (
           <Link href={`${base}/checklist`} className="flex min-h-11 items-center justify-center text-[15px] font-medium text-primary no-underline">Ver os {planning.items.length} itens</Link>
