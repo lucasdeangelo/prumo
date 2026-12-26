@@ -7,6 +7,7 @@ import * as core from "./core";
 import * as couple from "./couple";
 import * as imports from "./imports";
 import * as investments from "./investments";
+import * as plans from "./plans";
 import * as purchases from "./purchases";
 import * as settings from "./settings";
 
@@ -37,6 +38,12 @@ const ROUTES: Array<[string, Loader]> = [
   ["purchases/:id", purchases.plan],
   ["purchases/:id/edit", purchases.editPlan],
   ["purchases/:id/links/:linkId", purchases.editLink],
+  ["plans", plans.plans],
+  ["plans/new", plans.newPlanning],
+  ["plans/:id", plans.planning],
+  ["plans/:id/edit", plans.editPlanning],
+  ["plans/:id/items/:itemId", plans.planningItem],
+  ["plans/:id/items/:itemId/payments/:paymentId", plans.planningPayment],
   ["cards", cards.cards],
   ["cards/:id/batch", cards.cardBatch],
   ["cards/:id/settle", cards.cardSettle],

@@ -1,6 +1,6 @@
 # Planejamentos report (2026-12-23)
 
-Implements the "Planejamentos" screens of the design canvas "Prumo — Design System" (*Planos*, *PlanoNovo*, *PlanoViagem*, *PlanoRoteiro*, *PlanoItem* and *PlanoFesta*) on the web. The Android app is not changed yet.
+Implements the "Planejamentos" screens of the design canvas "Prumo — Design System" (*Planos*, *PlanoNovo*, *PlanoViagem*, *PlanoRoteiro*, *PlanoItem* and *PlanoFesta*) on the web. The Android app has them since 3.1.0 (see [In the app](#in-the-app-2026-12-26)).
 
 ## What was built
 
@@ -48,7 +48,6 @@ Migration `202612230001_plannings.sql`: nine tables (`plannings` and its days, s
 - The map of a day is a drawing of the order of the stops, not a real map. The addresses open in Google Maps.
 - No reminders by notification yet.
 - A planning is shared as an image; there is no public link.
-- Not in the Android app: the "Planos" tab appears only on the web.
 
 ## To deploy
 
@@ -63,6 +62,16 @@ Holding an item for 0.4 s, on the planning, on the whole checklist or on the gue
 - Deleting takes two taps, because the instalments, links and files of the item go with it.
 - Order and deletions go through the queue of saves: they show at once and are retried. The order is kept in `position`. Guests got theirs in `202612260001_guest_order.sql`, starting from the alphabetical order they had; new ones go to the end. **Apply it before the new app.**
 - From the keyboard: "Organizar checklist" or "Organizar convidados" (appears on focus), then the arrow keys on a handle.
+
+## In the app (2026-12-26)
+
+App 3.1.0 has the same screens, under a "Planos" tab. Investimentos left the bar and opens from Início, as on the web.
+
+- **Data**: `/api/mobile/screen/plans/<id>` brings the whole planning, and most screens inside it (checklist, guests, photos, days, stops) draw from it, so they open without another request. Totals and dates use the same `lib/domain/planning.ts`. Loaders in `lib/mobile/screens/plans.ts`.
+- **Files**: `/api/mobile/file/<id>` is the web's handler, with the access check, reached with the bearer token. Uploads go as base64 in the action `addPlanFile`. Photos are redrawn on the phone first, up to 1600 px, which drops the camera's metadata, the place included; one that cannot be redrawn is not sent.
+- **Arranging** (`mobile/src/ui/arrange.tsx`): while it is on, each row is absolutely placed with the height it had, so nothing jumps when the order is saved. The page stops scrolling by itself and follows the drag near the edges. The phone's back button leaves the mode.
+
+Tested with the web build of the app in a phone-sized Chrome, simulated touches and the local Supabase. **Not tested on a real Android phone**: the native date and time pickers, the file picker, photos and how the drag feels depend on it.
 
 ## WhatsApp (2026-12-24)
 

@@ -110,7 +110,7 @@ export const HELP_TEXT = [
   "🏷️ Use #tag para escolher: *gastei 30 uber #transporte*",
   "✅ *paguei aluguel* — quita uma conta futura pelo nome",
   "",
-  "🌐 *site* — link do Prumo na web e do app",
+  "🌐 *site* · *app* — link do Prumo na web e do app mais novo",
   "📊 *resumo* · *saldo* · *contas* · *assinaturas* · *últimas*",
   "📈 *investimentos* · *investimento cdb nubank* · *metas* · *meta viagem*",
   "",
@@ -172,7 +172,7 @@ export async function interpret(userId: string, text: string, aiOutput?: unknown
       const url = requireServerEnv("APP_URL").replace(/\/$/, "");
       return {
         kind: "reply",
-        text: [`🌐 *Prumo na web:* ${url}`, "", `📱 *App Android (versão ${APP_RELEASE.version}):* ${url}${APP_RELEASE.path}`].join("\n"),
+        text: [`🌐 *Prumo na web:* ${url}`, "", `📱 *App Android (versão ${APP_RELEASE.version}):* ${url}${APP_RELEASE.path}`, ...APP_RELEASE.notes.map((note) => `• ${note}`), "", "Instale por cima do app atual, sem desinstalar."].join("\n"),
       };
     }
     case "link":

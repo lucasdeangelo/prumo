@@ -165,6 +165,7 @@ function MeuHome({ d, m }: { d: Data; m: MeuData }) {
       ) : null}
 
       <BalanceCard balanceCents={m.balanceCents} hasBalance={m.hasBalance} />
+      <InvestmentsLink />
 
       {m.accounts.length > 0 ? (
         <View style={{ gap: 6 }}>
@@ -338,7 +339,21 @@ function NossoHome({ d, n }: { d: Data; n: NossoData }) {
         <Txt size={13} color={colors.mutedForeground} style={{ paddingHorizontal: 4 }}>Contas marcadas como “Só eu vejo” não aparecem aqui.</Txt>
       </View>
 
+      <InvestmentsLink />
       <HomeAnalytics a={n.analytics} />
     </>
+  );
+}
+
+/** Investimentos has no tab of its own: it opens from here. */
+function InvestmentsLink() {
+  return (
+    <Press href="/investments" style={rowCard}>
+      <Flex>
+        <Txt size={15} weight="medium">Investimentos</Txt>
+        <Txt size={13} color={colors.mutedForeground}>Patrimônio, ativos e proventos</Txt>
+      </Flex>
+      <ChevronRightIcon size={16} color={colors.mutedForeground} />
+    </Press>
   );
 }

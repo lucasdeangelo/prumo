@@ -271,7 +271,7 @@ export function parseMessage(raw: string, today: string): Intent {
   if (!text) return { kind: "unknown" };
 
   if (["ajuda", "menu", "oi", "ola", "/ajuda", "help", "comandos", "?"].includes(text)) return { kind: "help" };
-  if (/^\/?(?:o |meu )?(?:site|link|link do (?:site|app)|endereco|web|app|aplicativo|baixar (?:o )?app|apk)$/.test(text)) return { kind: "site" };
+  if (/^\/?(?:o |meu )?(?:site|link|link (?:do )?(?:site|app|apk)|endereco|web|app|aplicativo|(?:baixar|atualizar) (?:o )?app|app novo|nova versao(?: do app)?|apk)$/.test(text)) return { kind: "site" };
 
   const link = /^vincular\s+([a-z0-9-]{6,16})$/i.exec(original.trim());
   if (link) return { kind: "link", code: link[1].toUpperCase().replace(/-/g, "") };

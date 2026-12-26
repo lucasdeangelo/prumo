@@ -8,6 +8,7 @@ import * as plan from "@/app/(app)/couple/plan-actions";
 import * as invest from "@/app/(app)/investments/actions";
 import * as manual from "@/app/(app)/investments/manual-actions";
 import * as imports from "@/app/(app)/settings/import/actions";
+import * as trip from "@/app/(app)/plans/actions";
 import * as buy from "@/app/(app)/purchases/actions";
 
 type Runner = (form: FormData, args: unknown[]) => Promise<unknown>;
@@ -18,6 +19,14 @@ const state = (fn: (s: undefined, f: FormData) => Promise<unknown>): Runner => (
 const form = (fn: (f: FormData) => Promise<unknown>): Runner => (f) => fn(f);
 const none = (fn: () => Promise<unknown>): Runner => () => fn();
 const id = (fn: (value: string) => Promise<unknown>): Runner => (_, args) => fn(String(args[0] ?? ""));
+
+/** The app sends a file as base64 (`content`, `fileName`); the web action takes a File. */
+const file = (fn: (s: undefined, f: FormData) => Promise<unknown>): Runner => (sent) => {
+  const data = new FormData();
+  for (const key of ["planning", "item", "stop"]) if (sent.get(key)) data.set(key, String(sent.get(key)));
+  data.set("file", new File([Buffer.from(String(sent.get("content") ?? ""), "base64")], String(sent.get("fileName") || "Arquivo")));
+  return fn(undefined, data);
+};
 
 /** Every server action the app can call, by name. Sign-in and sign-up run on the device with Supabase. */
 export const MOBILE_ACTIONS = {
@@ -100,6 +109,36 @@ export const MOBILE_ACTIONS = {
   removeItem: form(buy.removeItemAction),
   repeatList: state(buy.repeatListAction),
   linkListDebit: state(buy.linkListDebitAction),
+  // Planejamentos
+  createPlanning: state(trip.createPlanningAction),
+  updatePlanning: state(trip.updatePlanningAction),
+  planningStatus: form(trip.planningStatusAction),
+  deletePlanning: form(trip.deletePlanningAction),
+  saveDay: state(trip.saveDayAction),
+  saveStop: state(trip.saveStopAction),
+  toggleStop: form(trip.toggleStopAction),
+  deleteStop: form(trip.deleteStopAction),
+  savePlanItem: state(trip.saveItemAction),
+  togglePlanItem: form(trip.toggleItemAction),
+  deletePlanItem: form(trip.deleteItemAction),
+  reorderPlanItems: form(trip.reorderItemsAction),
+  addPayment: state(trip.addPaymentAction),
+  payPayment: state(trip.payPaymentAction),
+  unpayPayment: form(trip.unpayPaymentAction),
+  deletePayment: form(trip.deletePaymentAction),
+  linkPayment: state(trip.linkPaymentAction),
+  unlinkPayment: form(trip.unlinkPaymentAction),
+  addQuote: state(trip.addQuoteAction),
+  chooseQuote: form(trip.chooseQuoteAction),
+  deleteQuote: form(trip.deleteQuoteAction),
+  addPlanLink: state(trip.addLinkAction),
+  deletePlanLink: form(trip.deleteLinkAction),
+  addPlanFile: file(trip.addFileAction),
+  deletePlanFile: form(trip.deleteFileAction),
+  addGuest: state(trip.addGuestAction),
+  guestStatus: form(trip.guestStatusAction),
+  deleteGuest: form(trip.deleteGuestAction),
+  reorderGuests: form(trip.reorderGuestsAction),
   // Conexão com bancos
   connectToken: none(connect.connectTokenAction),
   stageConnection: id(connect.stageConnectionAction),

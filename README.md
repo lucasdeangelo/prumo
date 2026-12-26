@@ -27,7 +27,7 @@ Detalhes em [docs/phases/COUPLE_REPORT.md](docs/phases/COUPLE_REPORT.md).
 | **Assinaturas** (`/subscriptions`) | Ativas, custo mensal/anual, sugestões detectadas ("É assinatura" / "Não é"), cadastro manual |
 | **Ajustes** (`/settings`) | Conectar banco (Pluggy), sincronizar, importar extratos, contas manuais, vincular WhatsApp, tags e regras |
 | **Importar extratos** (`/settings/import`) | Para bancos fora do Open Finance: manda o extrato (OFX, CSV ou PDF), escolhe a conta, confere novos / já no Prumo / para revisar e importa. Dá para desfazer; lembrete mensal no WhatsApp |
-| **Planejamentos** (`/plans`) | Viagens, eventos e festas: orçamento, checklist com parcelas e orçamentos, roteiro por dia, convidados, fotos e quem pagou o quê. A parcela pode ser ligada ao débito do banco. Só na web por enquanto |
+| **Planejamentos** (`/plans`) | Viagens, eventos e festas: orçamento, checklist com parcelas e orçamentos, roteiro por dia, convidados, fotos e quem pagou o quê. A parcela pode ser ligada ao débito do banco |
 
 **Tags automáticas**, nesta ordem: suas regras → nome do estabelecimento (iFood, Uber, Netflix…) → categoria do banco → "Outros". Ao corrigir a tag de uma movimentação, marque "usar sempre" e o Prumo cria a regra e reclassifica as anteriores automáticas.
 

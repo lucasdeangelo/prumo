@@ -8,19 +8,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fetchScreen } from "@/lib/api";
 import { prefetchScreen, refreshAll, saves } from "@/lib/query";
 import { useSession } from "@/lib/session";
-import { BagIcon, CalendarIcon, CardIcon, HomeIcon, PlusIcon, TrendIcon } from "@/ui/icons";
+import { ArrangeBar, useArrangeBar } from "@/ui/arrange-bar";
+import { BagIcon, CalendarIcon, CardIcon, FlagIcon, HomeIcon, PlusIcon } from "@/ui/icons";
 import { Txt } from "@/ui/kit";
 import { SavesBanner } from "@/ui/saves-banner";
 import { colors, fabShadow, spaceColor } from "@/ui/theme";
 
-// Navigation map: fixed bottom bar Início · Mês · Cartões · Compras · Investimentos.
-// Upcoming bills and Assinaturas live under Mês; Ajustes opens from the couple avatar on Início.
+// Navigation map: fixed bottom bar Início · Mês · Cartões · Compras · Planos, as on the web.
+// Upcoming bills and Assinaturas live under Mês; Investimentos opens from Início and Ajustes from the couple avatar there.
 const ITEMS = [
-  { href: "/overview", label: "Início", icon: HomeIcon, match: ["/overview", "/settings"] },
+  { href: "/overview", label: "Início", icon: HomeIcon, match: ["/overview", "/settings", "/investments"] },
   { href: "/monthly", label: "Mês", icon: CalendarIcon, match: ["/monthly", "/upcoming", "/transactions", "/subscriptions"] },
   { href: "/cards", label: "Cartões", icon: CardIcon, match: ["/cards"] },
   { href: "/purchases", label: "Compras", icon: BagIcon, match: ["/purchases"] },
-  { href: "/investments", label: "Investimentos", icon: TrendIcon, match: ["/investments"] },
+  { href: "/plans", label: "Planos", icon: FlagIcon, match: ["/plans"] },
 ] as const;
 
 /** Away for longer than this, the screen updates on the way back. */
@@ -29,11 +30,12 @@ const AWAY = 20_000;
 export default function AppLayout() {
   const { space } = useSession();
   const keyboard = useKeyboardOpen();
+  const arranging = useArrangeBar();
 
   // Warm the main tabs right after sign-in so switching tabs is instant.
   useEffect(() => {
     const month = monthOf(todayIn());
-    for (const path of ["overview", `monthly/${month}`, "cards", "purchases", "investments"]) prefetchScreen(path, space).catch(() => {});
+    for (const path of ["overview", `monthly/${month}`, "cards", "purchases", "plans", "investments"]) prefetchScreen(path, space).catch(() => {});
   }, [space]);
 
   // Back from another app (the bank, the bot on WhatsApp): send what was waiting and update the screen.
@@ -58,7 +60,7 @@ export default function AppLayout() {
       <SavesBanner />
       {keyboard ? null : (
         <>
-          <Fab />
+          {arranging ? <ArrangeBar {...arranging} /> : <Fab />}
           <BottomNav />
         </>
       )}

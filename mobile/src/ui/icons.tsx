@@ -21,6 +21,15 @@ export const CalendarIcon = make(<><Rect x="4" y="5" width="16" height="15" rx="
 export const CardIcon = make(<><Rect x="3" y="5" width="18" height="14" rx="2.5" /><Path d="M3 10h18M7 15h4" /></>);
 export const RepeatIcon = make(<><Path d="M17 3l3 3-3 3" /><Path d="M4 12v-2a4 4 0 0 1 4-4h12" /><Path d="M7 21l-3-3 3-3" /><Path d="M20 12v2a4 4 0 0 1-4 4H4" /></>);
 export const SlidersIcon = make(<><Path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><Circle cx="16" cy="7" r="2" /><Circle cx="10" cy="17" r="2" /></>);
+export const FlagIcon = make(<><Path d="M5 21V4" /><Path d="M5 4h12l-2.5 4L17 12H5" /></>);
+export const PlaneIcon = make(<Path d="M3 14l7-2 4-8 2 1-2 7 6 1 1 2-7 1-3 5-2-1 1-4-6 1z" />);
+export const PartyIcon = make(<><Path d="M4 20l5-14 9 9z" /><Path d="M14 4v2M19 9h2M17 6l1.5-1.5" /></>);
+export const RouteIcon = make(<><Circle cx="6" cy="18" r="2" /><Circle cx="18" cy="6" r="2" /><Path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6" /></>);
+export const PinIcon = make(<><Path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" /><Circle cx="12" cy="9.5" r="2.5" /></>);
+export const ClipIcon = make(<Path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7" />);
+export const CameraIcon = make(<><Path d="M4 8h3l2-3h6l2 3h3v11H4z" /><Circle cx="12" cy="13" r="3.5" /></>);
+export const PeopleIcon = make(<><Circle cx="9" cy="9" r="3.5" /><Circle cx="16" cy="10" r="2.8" /><Path d="M3 19c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5" /><Path d="M15 14.6c2.6-.2 4.6 1.2 5.5 3.9" /></>);
+export const PencilIcon = make(<><Path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" /><Path d="M14.5 6.5l3 3" /></>);
 export const PlusIcon = make(<Path d="M12 5v14M5 12h14" />);
 export const BagIcon = make(<><Path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z" /><Path d="M9 10V7a3 3 0 0 1 6 0v3" /></>);
 export const ListIcon = make(<><Path d="M9 6h11M9 12h11M9 18h11" /><Circle cx="4.5" cy="6" r="1" /><Circle cx="4.5" cy="12" r="1" /><Circle cx="4.5" cy="18" r="1" /></>);

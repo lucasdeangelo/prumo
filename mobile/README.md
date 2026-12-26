@@ -63,6 +63,8 @@ O APK aponta para o servidor de produção (`EXPO_PUBLIC_API_URL` = `APP_URL`) e
 | Widget Pluggy no navegador | Componente oficial `react-native-pluggy-connect` |
 | `window.open` para o MeuPluggy | Navegador interno (expo-web-browser) |
 | Seletor de cor livre ao criar tag | Paleta com as cores do design system |
+| `<input type="file">` em Planejamentos | Seletor do sistema; a foto é redesenhada em até 1600 px (expo-image-manipulator), sem os metadados da câmera |
+| Lista de sugestões dos campos (`<datalist>`) | Botões com as sugestões, abaixo do campo |
 | `<input type="month">` no prazo da meta | Lista dos próximos 60 meses |
 | Página “Criar nova senha” | O link do e-mail abre o web, onde a senha é trocada |
 | Hover nas linhas | Destaque ao tocar |

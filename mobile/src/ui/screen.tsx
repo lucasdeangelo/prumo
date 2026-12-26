@@ -1,5 +1,5 @@
 import { useIsFetching } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -35,18 +35,44 @@ export function Skeleton() {
   );
 }
 
+/** For what is dragged inside a page (ui/arrange.tsx): stop its scrolling, or scroll it by hand. */
+export type Scroller = { hold: (on: boolean) => void; by: (delta: number) => number };
+export const ScrollerContext = createContext<Scroller | null>(null);
+
 /** Scrollable page body with the web's paddings (px-5, safe-area top) and pull-to-refresh. */
 export function Page({ children, onRefresh, refreshing = false, gap = 20, keyboard }: { children: React.ReactNode; onRefresh?: () => void; refreshing?: boolean; gap?: number; keyboard?: boolean }) {
   const insets = useSafeAreaInsets();
+  const view = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const at = useRef({ y: 0, content: 0, window: 0 });
+  const [held, setHeld] = useState(false);
+  const scroller = useMemo<Scroller>(
+    () => ({
+      hold: setHeld,
+      by: (delta) => {
+        const { y, content, window } = at.current;
+        const next = Math.min(Math.max(0, content - window), Math.max(0, y + delta));
+        at.current.y = next;
+        view.current?.scrollTo({ y: next, animated: false });
+        return next - y;
+      },
+    }),
+    [],
+  );
   const body = (
     <ScrollView
+      ref={view}
+      scrollEnabled={!held}
+      scrollEventThrottle={16}
+      onScroll={(event) => { if (!held) at.current.y = event.nativeEvent.contentOffset.y; }}
+      onContentSizeChange={(_, height) => { at.current.content = height; }}
+      onLayout={(event) => { at.current.window = event.nativeEvent.layout.height; }}
       style={styles.flex}
       contentContainerStyle={[styles.content, { paddingTop: Math.max(28, insets.top + 12), paddingBottom: BOTTOM_SPACE + insets.bottom, gap }]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} /> : undefined}
+      refreshControl={onRefresh ? <RefreshControl enabled={!held} refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} /> : undefined}
     >
-      {children}
+      <ScrollerContext.Provider value={scroller}>{children}</ScrollerContext.Provider>
     </ScrollView>
   );
   return keyboard ? <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>{body}</KeyboardAvoidingView> : body;

@@ -29,7 +29,7 @@ describe("WhatsApp message parsing", () => {
   it("recognizes commands and link codes", () => {
     expect(parseMessage("ajuda", today)).toEqual({ kind: "help" });
     expect(parseMessage("site", today)).toEqual({ kind: "site" });
-    expect(parseMessage("Link do app", today)).toEqual({ kind: "site" });
+    for (const ask of ["Link do app", "link app", "atualizar o app", "Nova versão", "baixar app"]) expect(parseMessage(ask, today)).toEqual({ kind: "site" });
     expect(parseMessage("lista site", today)).toEqual({ kind: "lists", name: "site" });
     expect(parseMessage("saldo", today)).toEqual({ kind: "query", query: "balance" });
     expect(parseMessage("Resumo do mês", today)).toEqual({ kind: "query", query: "summary" });

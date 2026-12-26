@@ -165,8 +165,11 @@ export function useTaps(name: string) {
   return { tapped, tap };
 }
 
-/** Screens whose data path differs from their address, or that start something: never loaded ahead. */
-const NOT_AHEAD = /\?|^\/(monthly|upcoming|connect|couple\/retro\/[^/]+\/talk|settings\/import\/(new|[^/]+\/columns)|purchases\/(link|lists\/new))$|^\/cards\/[^/]+\//;
+/**
+ * Screens whose data path differs from their address, or that start something: never loaded ahead.
+ * Inside a planning, most screens read the planning itself, already here.
+ */
+const NOT_AHEAD = /\?|^\/(monthly|upcoming|connect|couple\/retro\/[^/]+\/talk|settings\/import\/(new|[^/]+\/columns)|purchases\/(link|lists\/new))$|^\/cards\/[^/]+\/|^\/plans\/[^/]+\/(checklist|guests|photos|day|stops|items\/new|items\/[^/]+\/edit)/;
 
 /** The finger is already on it: asks for the screen before the tap ends. A scroll that starts there does not. */
 export function useAhead(href: string | undefined) {
