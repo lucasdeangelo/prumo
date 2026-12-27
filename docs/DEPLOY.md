@@ -198,7 +198,7 @@ O app (`mobile/`) fala com o mesmo endereço público (`APP_URL`) e é instalado
 
 Gerar uma versão nova (no computador de desenvolvimento, com Android Studio):
 
-1. Em `mobile/app.json`, aumente `version` e `android.versionCode` (o Android só instala por cima se o `versionCode` for maior).
+1. Em `mobile/app.json`, aumente `version` e `android.versionCode` (o Android só instala por cima se o `versionCode` for maior). Repita os dois em `lib/app-release.ts`, com as novidades em `notes`.
 2. Em `mobile/.env`, `EXPO_PUBLIC_API_URL` igual ao `APP_URL`.
 3. Gere e envie:
 
@@ -210,6 +210,10 @@ scp app/build/outputs/apk/release/app-release.apk usuario@servidor:/caminho/prum
 ```
 
 No Windows, o build nativo falha com caminhos longos ("ninja: error: mkdir … No such file or directory"). Copie `mobile/` e `lib/domain/` para uma pasta curta (ex.: `C:\p\mobile` e `C:\p\lib\domain`), rode de lá e acrescente `-PPRUMO_CXX_DIR=C:/c`. `-PreactNativeArchitectures=arm64-v8a` gera só para celulares de 64 bits (quase todos hoje) e corta o tempo de build pela metade.
+
+4. Publique também uma cópia com o número da versão, **por último**: `deploy/download/prumo-3.2.0.apk`. É ela que libera o aviso do bot.
+
+**Aviso no WhatsApp.** Com `announce: true` em `lib/app-release.ts`, o bot avisa quem tem o WhatsApp vinculado, uma vez por versão, entre 9h e 21h, assim que o servidor novo estiver no ar e a cópia numerada existir. Use `announce: false` para publicar sem avisar.
 
 A assinatura usa a chave de `~/.gradle/gradle.properties` (`PRUMO_UPLOAD_*`, ver `mobile/plugins/with-release-signing.js`). **Guarde uma cópia da chave**: sem ela, uma versão nova não instala por cima da anterior e cada pessoa precisa desinstalar (perdendo o login salvo).
 

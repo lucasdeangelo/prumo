@@ -4,6 +4,7 @@ import { addDays, formatDayShort, todayIn } from "@/lib/domain/dates";
 import { formatBRL } from "@/lib/domain/money";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+import { announceApp } from "./app-notice";
 import { checkBudgetAlerts } from "./plans";
 import { pendingStatementReminders } from "./statement-import";
 
@@ -100,6 +101,11 @@ export async function enqueueDueNotifications(now = new Date()) {
   for (const householdId of new Set((budgeted ?? []).map((b) => b.household_id as string))) {
     queued += await checkBudgetAlerts(householdId);
   }
+  // News about the app never holds the reminders back.
+  queued += await announceApp(users, now).catch((error: unknown) => {
+    console.error("app notice failed", error instanceof Error ? error.message : error);
+    return 0;
+  });
   return { queued };
 }
 

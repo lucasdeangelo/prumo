@@ -77,7 +77,7 @@ No app, **Ajustes → WhatsApp → Vincular** gera um código; envie `vincular C
 
 Toda gravação pede confirmação (*sim*/*nao*). O bot só transporta mensagens: a interpretação, validação, tag e gravação acontecem no app, por uma API interna assinada (HMAC + timestamp). A resposta do modelo local é tratada como não confiável e validada de novo.
 
-**Avisos**: contas vencendo (conforme "avisar antes"), conta vencida ontem e cobrança de assinatura. O bot busca a fila a cada 30 s; cada aviso tem chave de deduplicação e é enviado uma vez. `/api/cron/notifications` (Vercel Cron, diário) é uma rede de segurança.
+**Avisos**: contas vencendo (conforme "avisar antes"), conta vencida ontem, cobrança de assinatura e versão nova do app. O bot busca a fila a cada 30 s; cada aviso tem chave de deduplicação e é enviado uma vez. `/api/cron/notifications` (Vercel Cron, diário) é uma rede de segurança.
 
 ## Resposta no toque
 
