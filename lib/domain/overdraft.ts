@@ -22,6 +22,16 @@ export function dailyBalances(balanceOnAsOf: number, asOf: string, movements: Mo
   return days.reverse();
 }
 
+/**
+ * Balance to trust. Below zero, the balance is the overdraft in use, but some banks answer a balance
+ * further down than that. While the use is under the
+ * contracted limit, it is the figure that is right; at the limit, the rest may be real debt beyond it.
+ */
+export function trustedBalance(balance: number, usedCents: number | null, limitCents: number | null): number {
+  if (balance >= 0 || !usedCents || !limitCents || usedCents >= limitCents) return balance;
+  return Math.max(balance, -usedCents);
+}
+
 /** Interest and tax the bank charges for using the overdraft. */
 export function isOverdraftCharge(description: string): boolean {
   return /juros.*(limite|cheque|especial|saldo devedor)|(limite|cheque) especial.*juros|^iof\b|pagamento de imposto iof|iof (sobre|de) (saldo|limite|cheque)/i.test(description.trim());

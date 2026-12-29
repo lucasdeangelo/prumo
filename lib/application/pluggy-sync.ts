@@ -5,6 +5,7 @@ import { categorize } from "@/lib/domain/categorize";
 import { addDays, instantToDate, todayIn } from "@/lib/domain/dates";
 import { decimalToCents } from "@/lib/domain/money";
 import { normalizeMerchant } from "@/lib/domain/normalize";
+import { trustedBalance } from "@/lib/domain/overdraft";
 import * as pluggy from "@/lib/integrations/pluggy";
 import { listRules, listTags } from "@/lib/repositories/reads";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -68,12 +69,18 @@ async function upsertAccounts(userId: string, rowId: string, item: pluggy.Pluggy
   const result: LocalAccount[] = [];
   for (const account of accounts) {
     const balance = account.balance === null || account.balance === undefined ? null : decimalToCents(account.balance);
+    const overdraftLimit = account.bankData?.overdraftContractedLimit != null ? Math.abs(decimalToCents(account.bankData.overdraftContractedLimit)) : null;
+    // Used limit plus any amount beyond it ("não contratado").
+    const overdraftUsed =
+      account.bankData?.overdraftUsedLimit != null || account.bankData?.unarrangedOverdraftAmount != null
+        ? Math.abs(decimalToCents(account.bankData?.overdraftUsedLimit ?? 0)) + Math.abs(decimalToCents(account.bankData?.unarrangedOverdraftAmount ?? 0))
+        : null;
     const fields = {
       name: account.marketingName || account.name,
       type: account.type,
       subtype: account.subtype,
       // Credit card balances are what is owed; store them as a negative position.
-      balance_cents: balance === null ? null : account.type === "CREDIT" ? -Math.abs(balance) : balance,
+      balance_cents: balance === null ? null : account.type === "CREDIT" ? -Math.abs(balance) : trustedBalance(balance, overdraftUsed, overdraftLimit),
       balance_synced_at: new Date().toISOString(),
       currency: account.currencyCode || "BRL",
       institution: item.connector?.name && item.connector.name !== "MeuPluggy" ? item.connector.name : institutionFromName(account.name),
@@ -82,12 +89,8 @@ async function upsertAccounts(userId: string, rowId: string, item: pluggy.Pluggy
       available_limit_cents: account.creditData?.availableCreditLimit != null ? decimalToCents(account.creditData.availableCreditLimit) : null,
       bill_close_date: account.creditData?.balanceCloseDate ? account.creditData.balanceCloseDate.slice(0, 10) : null,
       bill_due_date: account.creditData?.balanceDueDate ? account.creditData.balanceDueDate.slice(0, 10) : null,
-      overdraft_limit_cents: account.bankData?.overdraftContractedLimit != null ? Math.abs(decimalToCents(account.bankData.overdraftContractedLimit)) : null,
-      // Used limit plus any amount beyond it ("não contratado").
-      overdraft_used_cents:
-        account.bankData?.overdraftUsedLimit != null || account.bankData?.unarrangedOverdraftAmount != null
-          ? Math.abs(decimalToCents(account.bankData?.overdraftUsedLimit ?? 0)) + Math.abs(decimalToCents(account.bankData?.unarrangedOverdraftAmount ?? 0))
-          : null,
+      overdraft_limit_cents: overdraftLimit,
+      overdraft_used_cents: overdraftUsed,
     };
     const { data: local } = await admin
       .from("accounts")

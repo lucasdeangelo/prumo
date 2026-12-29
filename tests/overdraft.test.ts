@@ -1,9 +1,25 @@
 import { describe, expect, it } from "vitest";
 
-import { dailyBalances, isOverdraftCharge, overdraftMonth } from "../lib/domain/overdraft";
+import { dailyBalances, isOverdraftCharge, overdraftMonth, trustedBalance } from "../lib/domain/overdraft";
 
 const debit = (date: string, cents: number, description = "Pix") => ({ date, type: "debit" as const, amount_cents: cents, description });
 const credit = (date: string, cents: number, description = "Salário") => ({ date, type: "credit" as const, amount_cents: cents, description });
+
+describe("balance reported by the bank", () => {
+  it("follows the overdraft in use when the bank answers a lower balance", () => {
+    expect(trustedBalance(-100000, 5000, 200000)).toBe(-5000);
+  });
+  it("keeps the balance when both agree, when it is positive, or when there is nothing to compare", () => {
+    expect(trustedBalance(-3000, 3000, 200000)).toBe(-3000);
+    expect(trustedBalance(3000, 0, 200000)).toBe(3000);
+    expect(trustedBalance(-3000, null, null)).toBe(-3000);
+    expect(trustedBalance(-3000, 0, 200000)).toBe(-3000);
+  });
+  it("keeps real debt beyond the limit, and never makes a balance worse", () => {
+    expect(trustedBalance(-250000, 200000, 200000)).toBe(-250000);
+    expect(trustedBalance(-1000, 4000, 200000)).toBe(-1000);
+  });
+});
 
 describe("overdraft rebuilt from today's balance", () => {
   // Itaú, end of October: R$ 995,34 paid to the card on 31/10 took the account to −R$ 1.131,46.
