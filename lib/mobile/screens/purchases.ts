@@ -17,9 +17,10 @@ import {
 } from "@/lib/application/purchases";
 import { DomainError } from "@/lib/application/transactions";
 import { requireUser } from "@/lib/auth/session";
-import { daysBetween, formatDayShort, monthBounds, monthOf, todayIn } from "@/lib/domain/dates";
+import { daysBetween, formatDayShort, instantToDate, monthBounds, monthOf, todayIn } from "@/lib/domain/dates";
 import {
   cheapest,
+  itemDetail,
   listTotals,
   lowestByDay,
   nextDayOfMonth,
@@ -374,7 +375,7 @@ export async function lists() {
     done: market.filter((l) => l.status === "done").slice(0, 6).map((l) => ({
       id: l.id,
       name: l.name,
-      caption: `${l.transaction_id ? "Ligada ao débito" : "Concluída"}${l.done_at ? ` em ${formatDayShort(l.done_at.slice(0, 10))}` : ""} · ${l.items.length} ${l.items.length === 1 ? "item" : "itens"}`,
+      caption: `${l.transaction_id ? "Ligada ao débito" : "Concluída"}${l.done_at ? ` em ${formatDayShort(instantToDate(l.done_at))}` : ""} · ${l.items.length} ${l.items.length === 1 ? "item" : "itens"}`,
       cents: l.paid_cents,
     })),
     diverse: all.filter((l) => l.kind === "diverse").map((l) => {
@@ -409,11 +410,13 @@ const itemView = (i: ListItem, people: Map<string, ReturnType<typeof person>>) =
     cents: i.price_cents ?? i.estimate_cents,
     url: i.url,
     buyer,
-    detail: [
-      i.quantity,
-      i.status === "bought" && buyer && i.bought_at ? `${buyer.name} comprou em ${formatDayShort(i.bought_at.slice(0, 10))}` : null,
-      i.status === "gift" ? i.note ?? "Ganhamos" : null,
-    ].filter(Boolean).join(" · "),
+    detail: itemDetail(i, buyer?.name),
+    // For "Editar item", which opens from this same data.
+    estimateCents: i.estimate_cents,
+    priceCents: i.price_cents,
+    note: i.note,
+    boughtBy: i.bought_by,
+    on: i.bought_at ? instantToDate(i.bought_at) : null,
   };
 };
 
@@ -437,12 +440,14 @@ export async function list({ id }: Record<string, string>) {
     plan: p ? { id: p.id, name: p.name, budgetCents: p.budget_cents } : null,
     budgetCents: l.budget_cents,
     paidCents: l.paid_cents,
-    doneOn: l.done_at ? formatDayShort(l.done_at.slice(0, 10)) : null,
+    doneOn: l.done_at ? formatDayShort(instantToDate(l.done_at)) : null,
     totals: t,
     boughtCount: items.filter((i) => i.status === "bought").length,
     spentCents: items.filter((i) => i.status === "bought").reduce((s, i) => s + (i.price_cents ?? i.estimate_cents ?? 0), 0),
     sections: [...new Set(items.map((i) => i.section).filter(Boolean) as string[])],
     items: items.map((i) => itemView(i, people)),
+    people: (ours && h?.partner ? [h.me, h.partner] : []).map((m) => ({ value: m.userId, label: m.name })),
+    today: todayIn(),
   };
 }
 

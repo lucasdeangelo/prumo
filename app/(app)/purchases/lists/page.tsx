@@ -7,7 +7,7 @@ import { ChevronRightIcon, PlusIcon } from "@/components/app/icons";
 import { Money } from "@/components/app/money";
 import { requireUser } from "@/lib/auth/session";
 import { linkTargets, loadLists, purchaseCtx } from "@/lib/application/purchases";
-import { formatDayShort } from "@/lib/domain/dates";
+import { formatDayShort, instantToDate } from "@/lib/domain/dates";
 import { listTotals } from "@/lib/domain/purchases";
 import { currentSpace } from "@/lib/space";
 
@@ -63,7 +63,7 @@ export default async function ListsPage() {
                     <span className="truncate text-[15px] font-medium text-muted-foreground">{list.name}</span>
                     <span className="truncate text-[13px] text-muted-foreground">
                       {list.transaction_id ? "Ligada ao débito" : "Concluída"}
-                      {list.done_at ? ` em ${formatDayShort(list.done_at.slice(0, 10))}` : ""} · {list.items.length} {list.items.length === 1 ? "item" : "itens"}
+                      {list.done_at ? ` em ${formatDayShort(instantToDate(list.done_at))}` : ""} · {list.items.length} {list.items.length === 1 ? "item" : "itens"}
                     </span>
                   </span>
                   <span className="tabular text-[15px] text-muted-foreground">{list.paid_cents ? <Money cents={list.paid_cents} /> : null}</span>

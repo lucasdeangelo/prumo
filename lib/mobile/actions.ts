@@ -106,6 +106,7 @@ export const MOBILE_ACTIONS = {
   createList: state(buy.createListAction),
   addItem: state(buy.addItemAction),
   itemStatus: form(buy.itemStatusAction),
+  updateItem: state(buy.updateItemAction),
   removeItem: form(buy.removeItemAction),
   repeatList: state(buy.repeatListAction),
   linkListDebit: state(buy.linkListDebitAction),

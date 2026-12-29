@@ -1,6 +1,6 @@
 import "server-only";
 
-import { addDays, monthBounds, todayIn } from "@/lib/domain/dates";
+import { addDays, dateToInstant, instantToDate, monthBounds, todayIn } from "@/lib/domain/dates";
 import { formatBRL } from "@/lib/domain/money";
 import { cleanProductUrl, rankDebits, storeName, type PlanKind, type ProductPreview } from "@/lib/domain/purchases";
 import { fetchProductPreview } from "@/lib/integrations/product-page";
@@ -562,6 +562,53 @@ export async function setItemStatus(ctx: Ctx, itemId: string, status: ListItem["
     })
     .eq("id", item.id);
   fail(error, "Falha ao atualizar item");
+  return list.id;
+}
+
+export type ItemEdit = {
+  name: string;
+  section: string | null;
+  quantity: string | null;
+  estimateCents: number | null;
+  url: string | null;
+  status: "todo" | "bought" | "gift";
+  /** Only for what was bought. */
+  priceCents: number | null;
+  boughtBy: string | null;
+  /** Who gave it, only for a gift. */
+  note: string | null;
+  /** The day it was bought or received. */
+  on: string | null;
+};
+
+/** "Editar item" of a miscellaneous list: everything about it at once. */
+export async function updateItem(ctx: Ctx, itemId: string, input: ItemEdit) {
+  const { item, list } = await ownItem(ctx, itemId);
+  if (list.kind !== "diverse") throw new DomainError("Só dá para editar itens de listas diversas.");
+  const url = input.url ? cleanProductUrl(input.url) : null;
+  if (input.url && !url) throw new DomainError("Esse link não parece válido. Ele precisa começar com https://");
+  const partner = list.space === "nosso" ? ctx.household?.partner?.userId : undefined;
+  if (input.boughtBy && ![ctx.userId, partner].includes(input.boughtBy)) throw new DomainError("Quem comprou não foi encontrado.");
+  const got = input.status !== "todo";
+  const before = item.bought_at ? instantToDate(item.bought_at) : null;
+  const on = input.on ?? before ?? todayIn();
+  if (got && on > todayIn()) throw new DomainError("A data não pode ser no futuro.");
+  const { error } = await createAdminClient()
+    .from("shopping_list_items")
+    .update({
+      name: input.name.trim(),
+      section: input.section?.trim() || null,
+      quantity: input.quantity?.trim() || null,
+      estimate_cents: input.estimateCents,
+      url,
+      status: input.status,
+      price_cents: input.status === "bought" ? input.priceCents : null,
+      note: input.status === "gift" ? input.note?.trim() || null : null,
+      bought_by: got ? input.boughtBy ?? item.bought_by ?? ctx.userId : null,
+      bought_at: !got ? null : on === before ? item.bought_at : dateToInstant(on),
+    })
+    .eq("id", item.id);
+  fail(error, "Falha ao salvar item");
   return list.id;
 }
 

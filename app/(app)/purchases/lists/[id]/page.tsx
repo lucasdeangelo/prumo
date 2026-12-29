@@ -9,12 +9,13 @@ import { Money } from "@/components/app/money";
 import { PickLink } from "@/components/app/pick-link";
 import { AddItemForm, RepeatListButton } from "@/components/app/purchase-forms";
 import { TapButton, TapCheck, TapForm, TapRemove } from "@/components/app/tap";
+import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/form";
 import { requireUser } from "@/lib/auth/session";
 import { getList, purchaseCtx, type ListItem } from "@/lib/application/purchases";
 import { DomainError } from "@/lib/application/transactions";
-import { formatDayShort } from "@/lib/domain/dates";
-import { listTotals } from "@/lib/domain/purchases";
+import { formatDayShort, instantToDate } from "@/lib/domain/dates";
+import { itemDetail, listTotals } from "@/lib/domain/purchases";
 import { currentSpace } from "@/lib/space";
 import { cn } from "@/lib/utils";
 
@@ -64,7 +65,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
           <span className="label-mono text-muted-foreground">{open ? "Estimado" : "Pago"}</span>
           <span className="tabular text-[32px] font-medium tracking-[-0.02em]"><Money cents={open ? totals.estimateCents : list.paid_cents ?? totals.estimateCents} /></span>
           {open && over ? <span className="text-sm text-muted-foreground"><Money cents={Math.abs(over)} /> {over > 0 ? "acima" : "abaixo"} do plano</span> : null}
-          {!open && list.paid_cents ? <span className="text-sm text-muted-foreground">Estimado <Money cents={totals.estimateCents} /> · ligada ao débito{list.done_at ? ` em ${formatDayShort(list.done_at.slice(0, 10))}` : ""}</span> : null}
+          {!open && list.paid_cents ? <span className="text-sm text-muted-foreground">Estimado <Money cents={totals.estimateCents} /> · ligada ao débito{list.done_at ? ` em ${formatDayShort(instantToDate(list.done_at))}` : ""}</span> : null}
           {open ? (
             <span className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-3 text-sm">
               <span>No carrinho: {totals.doneCount} de {totals.count}</span>
@@ -178,11 +179,7 @@ function MarketRow({ item, open, person }: { item: ListItem; open: boolean; pers
 
 function DiverseRow({ item, person }: { item: ListItem; person?: Person }) {
   const label = item.status === "bought" ? "Comprado" : item.status === "gift" ? "Presente" : "Falta";
-  const detail = [
-    item.quantity,
-    item.status === "bought" && person && item.bought_at ? `${person.name} comprou em ${formatDayShort(item.bought_at.slice(0, 10))}` : null,
-    item.status === "gift" ? item.note ?? "Ganhamos" : null,
-  ].filter(Boolean).join(" · ");
+  const detail = itemDetail(item, person?.name);
   return (
     <li>
       <details className="group">
@@ -199,6 +196,7 @@ function DiverseRow({ item, person }: { item: ListItem; person?: Person }) {
         </summary>
         <div className="grid gap-2 border-t border-border bg-[#fafaf8] px-4 py-3">
           {item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer" className="truncate text-sm">Abrir link ↗</a> : null}
+          <Link href={`/purchases/lists/${item.list_id}/items/${item.id}`} className={buttonVariants({ variant: "secondary", className: "w-full no-underline" })}>Editar item</Link>
           {item.status === "todo" ? (
             <>
               <TapForm action={itemStatusAction} fields={{ id: item.id, status: "bought" }} className="flex gap-2">

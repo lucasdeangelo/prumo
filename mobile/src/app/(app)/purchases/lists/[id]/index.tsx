@@ -184,7 +184,7 @@ function DiverseView({ d }: { d: Data }) {
         return (
           <View key={section || "-"} style={{ gap: 8 }}>
             <SectionHeader title={<Txt size={16} weight="semibold">{section || "Outros"} <Txt size={16} color={colors.mutedForeground}>· {all.filter((i) => i.status !== "todo").length} de {all.length}</Txt></Txt>} />
-            <ListGroup>{group.map((item) => <DiverseRow key={item.id} item={item} onRemove={() => remove.tap(item.id, "gone", { id: item.id })} />)}</ListGroup>
+            <ListGroup>{group.map((item) => <DiverseRow key={item.id} listId={d.id} item={item} onRemove={() => remove.tap(item.id, "gone", { id: item.id })} />)}</ListGroup>
           </View>
         );
       })}
@@ -193,7 +193,7 @@ function DiverseView({ d }: { d: Data }) {
   );
 }
 
-function DiverseRow({ item: saved, onRemove }: { item: Item; onRemove: () => void }) {
+function DiverseRow({ listId, item: saved, onRemove }: { listId: string; item: Item; onRemove: () => void }) {
   const [open, setOpen] = useState(false);
   const [price, setPrice] = useState("");
   const [note, setNote] = useState("");
@@ -220,6 +220,7 @@ function DiverseRow({ item: saved, onRemove }: { item: Item; onRemove: () => voi
       {open ? (
         <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.rowPress, paddingHorizontal: 16, paddingVertical: 12 }}>
           {item.url ? <Press onPress={() => openUrl(item.url!)} style={{ minHeight: 36, justifyContent: "center" }}><Txt size={14} weight="medium" color={colors.primary}>Abrir link ↗</Txt></Press> : null}
+          <Button variant="secondary" href={`/purchases/lists/${listId}/items/${item.id}`}>Editar item</Button>
           {item.status === "todo" ? (
             <>
               <Row gap={8}>

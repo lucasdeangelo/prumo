@@ -20,6 +20,11 @@ export function instantToDate(instant: string, timezone = DEFAULT_TIMEZONE): str
   return todayIn(timezone, new Date(instant));
 }
 
+/** An instant for something known only by its date: midday in São Paulo, which reads back as the same date. */
+export function dateToInstant(date: string): string {
+  return `${date}T15:00:00.000Z`;
+}
+
 function toUtc(date: string): Date {
   return new Date(`${date}T00:00:00Z`);
 }

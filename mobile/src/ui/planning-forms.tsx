@@ -57,7 +57,7 @@ function OptionalDate({ value, onChange, label }: { value: string; onChange: (va
 }
 
 /** Text with the usual answers one tap away (the web's datalist). */
-function Suggested({ value, onChange, options, placeholder, label }: { value: string; onChange: (value: string) => void; options: string[]; placeholder: string; label: string }) {
+export function Suggested({ value, onChange, options, placeholder, label }: { value: string; onChange: (value: string) => void; options: string[]; placeholder: string; label: string }) {
   const left = options.filter((o) => o !== value).slice(0, 9);
   return (
     <Stack gap={8}>

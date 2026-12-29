@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { dateToInstant, instantToDate } from "@/lib/domain/dates";
 import {
   cheapest,
   cleanProductUrl,
+  itemDetail,
   listTotals,
   nextDayOfMonth,
   parseProductPage,
@@ -132,6 +134,16 @@ describe("lists and debits", () => {
       { status: "gift", estimate_cents: 20000, price_cents: null },
     ]);
     expect(totals).toEqual({ count: 4, estimateCents: 38970, doneCount: 2, doneCents: 35480, gifts: 1, leftCount: 1, leftCents: 3490 });
+  });
+
+  it("says who bought an item and when, in the day of São Paulo", () => {
+    const item = { quantity: "2 jogos", note: null, bought_at: "2026-12-13T01:30:00Z" }; // 22:30 of the 12th
+    expect(itemDetail({ ...item, status: "bought" }, "Ana")).toBe("2 jogos · Ana comprou em 12/12");
+    expect(itemDetail({ ...item, status: "bought" })).toBe("2 jogos · comprado em 12/12");
+    expect(itemDetail({ ...item, quantity: null, status: "gift", note: "Tia Lúcia" })).toBe("Tia Lúcia, em 12/12");
+    expect(itemDetail({ ...item, quantity: null, status: "gift" })).toBe("Ganhamos em 12/12");
+    expect(itemDetail({ ...item, bought_at: null, status: "todo" })).toBe("2 jogos");
+    expect(instantToDate(dateToInstant("2026-12-12"))).toBe("2026-12-12");
   });
 
   it("ranks the debit that matches the purchase first", () => {

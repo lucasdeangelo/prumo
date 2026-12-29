@@ -22,12 +22,14 @@ import {
   setItemStatus,
   setPlanStatus,
   unlinkCharge,
+  updateItem,
   updateLink,
   updatePlan,
   type Ctx,
 } from "@/lib/application/purchases";
 import { DomainError } from "@/lib/application/transactions";
 import { changed } from "@/lib/changed";
+import { isIsoDate } from "@/lib/domain/dates";
 import { parseBRL } from "@/lib/domain/money";
 import { cleanProductUrl } from "@/lib/domain/purchases";
 import { currentSpace } from "@/lib/space";
@@ -336,6 +338,36 @@ export async function itemStatusAction(formData: FormData) {
   if (!parsed.success) return;
   const { id, status, price, note } = parsed.data;
   await tap(formData, (ctx) => setItemStatus(ctx, id, status, { ...(price !== null ? { priceCents: price } : {}), ...(note !== null ? { note } : {}) }));
+}
+
+const optionalDate = z.string().optional().transform((v) => v || null).refine((v) => v === null || isIsoDate(v), "Data inválida");
+
+export async function updateItemAction(_: FormState, formData: FormData): Promise<FormState> {
+  const parsed = z
+    .object({
+      id: z.uuid(),
+      name: z.string().trim().min(1, "Dê um nome ao item").max(120, "Use até 120 caracteres no nome"),
+      section: text(40),
+      quantity: text(40),
+      estimate: money(false),
+      url: text(2000),
+      status: z.enum(["todo", "bought", "gift"]),
+      price: money(false),
+      boughtBy: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.uuid("Quem comprou?").nullable()),
+      note: text(80),
+      on: optionalDate,
+    })
+    .safeParse(fields(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
+  const { id, estimate, price, ...rest } = parsed.data;
+  let listId: string;
+  try {
+    listId = await updateItem(await ctxFor(), id, { ...rest, estimateCents: estimate, priceCents: price });
+  } catch (error) {
+    return { error: friendly(error) };
+  }
+  changed();
+  redirect(`/purchases/lists/${listId}`);
 }
 
 export async function removeItemAction(formData: FormData) {

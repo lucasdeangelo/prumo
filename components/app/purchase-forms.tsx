@@ -11,6 +11,7 @@ import {
   repeatListAction,
   saveLinkAction,
   saveReserveAction,
+  updateItemAction,
   updateLinkAction,
   updatePlanAction,
   type FormState,
@@ -347,6 +348,55 @@ export function AddItemForm({ listId, sections, kind }: { listId: string; sectio
         <button type="button" onClick={() => setMore(true)} className="justify-self-start text-sm font-medium text-primary">+ quantidade, seção e preço</button>
       )}
       <FormMessage state={state} />
+    </SaveForm>
+  );
+}
+
+export type ItemDefaults = { id: string; name: string; section: string | null; quantity: string | null; estimateCents: number | null; url: string | null; status: ItemStatus; priceCents: number | null; boughtBy: string | null; note: string | null; on: string };
+type ItemStatus = "todo" | "bought" | "gift";
+
+/** "Editar item" of a miscellaneous list. What is asked about the purchase follows its situation. */
+export function EditItemForm({ item, sections, people, today }: { item: ItemDefaults; sections: string[]; people: Array<{ value: string; label: string }>; today: string }) {
+  const [state, action] = useSave<FormState>(updateItemAction);
+  const [status, setStatus] = useState<ItemStatus>(item.status);
+  const reais = (cents: number | null) => (cents ? centsToInput(cents) : "");
+  return (
+    <SaveForm state={state} action={action} className="grid gap-5">
+      <input type="hidden" name="id" value={item.id} />
+      <Field label="Nome"><Input name="name" required maxLength={120} defaultValue={item.name} /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Seção">
+          <Input name="section" maxLength={40} defaultValue={item.section ?? ""} placeholder="Cozinha" list="item-sections" autoComplete="off" />
+          <datalist id="item-sections">{sections.map((s) => <option key={s} value={s} />)}</datalist>
+        </Field>
+        <Field label="Quantidade"><Input name="quantity" maxLength={40} defaultValue={item.quantity ?? ""} placeholder="2 jogos" /></Field>
+      </div>
+      <Field label="Preço estimado"><Input name="estimate" inputMode="decimal" defaultValue={reais(item.estimateCents)} placeholder="0,00" className="tabular" /></Field>
+      <Field label="Link"><Input name="url" inputMode="url" maxLength={2000} defaultValue={item.url ?? ""} placeholder="https://" /></Field>
+      <fieldset className="grid gap-2" onChange={(event) => setStatus((event.target as unknown as HTMLInputElement).value as ItemStatus)}>
+        <legend className="mb-2 text-sm font-medium">Situação</legend>
+        <Segmented name="status" defaultValue={item.status} options={[{ value: "todo", label: "Falta" }, { value: "bought", label: "Comprado" }, { value: "gift", label: "Presente" }]} />
+      </fieldset>
+      {status === "bought" ? (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Quanto pagou"><Input name="price" inputMode="decimal" defaultValue={reais(item.priceCents)} placeholder="0,00" className="tabular" /></Field>
+          <Field label="Comprado em"><Input type="date" name="on" required max={today} defaultValue={item.on} className="px-3" /></Field>
+        </div>
+      ) : null}
+      {status === "bought" && people.length > 1 ? (
+        <fieldset className="grid gap-2">
+          <legend className="mb-2 text-sm font-medium">Quem comprou</legend>
+          <Segmented name="boughtBy" defaultValue={item.boughtBy ?? people[0].value} options={people} />
+        </fieldset>
+      ) : null}
+      {status === "gift" ? (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="De quem foi"><Input name="note" maxLength={80} defaultValue={item.note ?? ""} placeholder="Tia Lúcia" /></Field>
+          <Field label="Ganhamos em"><Input type="date" name="on" required max={today} defaultValue={item.on} className="px-3" /></Field>
+        </div>
+      ) : null}
+      <FormMessage state={state} />
+      <SubmitButton goes="inner" className="w-full">Salvar item</SubmitButton>
     </SaveForm>
   );
 }

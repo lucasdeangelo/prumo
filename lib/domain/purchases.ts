@@ -1,5 +1,5 @@
 // Compras: purchase plans, product links and shopping lists. Pure functions only.
-import { addDays, addMonths, daysBetween, monthBounds, monthOf } from "./dates";
+import { addDays, addMonths, daysBetween, formatDayShort, instantToDate, monthBounds, monthOf } from "./dates";
 import { decimalToCents } from "./money";
 import { normalizeText } from "./normalize";
 
@@ -329,6 +329,16 @@ export function rankDebits<T extends DebitCandidate>(debits: T[], target: { date
 export type ListItemLite = { status: "todo" | "cart" | "bought" | "gift"; estimate_cents: number | null; price_cents: number | null };
 
 /** Totals of a list: estimate of everything, what is in the cart or bought, what is left. */
+/** Second line of an item: "2 jogos · Ana comprou em 12/12", "Tia Lúcia, em 20/12". */
+export function itemDetail(item: { status: ListItemLite["status"]; quantity: string | null; note: string | null; bought_at: string | null }, buyer?: string): string {
+  const on = item.bought_at ? formatDayShort(instantToDate(item.bought_at)) : null;
+  return [
+    item.quantity,
+    item.status === "bought" && on ? (buyer ? `${buyer} comprou em ${on}` : `comprado em ${on}`) : null,
+    item.status === "gift" ? [item.note ?? "Ganhamos", on ? `em ${on}` : null].filter(Boolean).join(item.note ? ", " : " ") : null,
+  ].filter(Boolean).join(" · ");
+}
+
 export function listTotals(items: ListItemLite[]) {
   const est = (i: ListItemLite) => i.price_cents ?? i.estimate_cents ?? 0;
   const done = items.filter((i) => i.status === "cart" || i.status === "bought");
